@@ -273,13 +273,16 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const CONFIG = {
   SUPABASE_URL:'https://dcoeclhvtpwefdvbhfzh.supabase.co',
-  SUPABASE_ANON_KEY:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRjb2VjbGh2dHB3ZWZkdmJoZnpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0ODc4ODMsImV4cCI6MjA5NjA2Mzg4M30.BbuJlVU4PNXxjHjM6Tjq8S1AsI3rPreTQ1EvoAuMcgk',
+  SUPABASE_ANON_KEY:'sb_publishable_ZgXN6auHfUS8JOJlMlX4VQ_W-qo0qes',
   FATURA_URL:'https://dcoeclhvtpwefdvbhfzh.supabase.co/functions/v1/ler-fatura-implantes',
   RELATORIO_URL:'https://dcoeclhvtpwefdvbhfzh.supabase.co/functions/v1/enviar-relatorio',
   EMAIL_ENCOMENDA:'carlosarsilva@gmail.com',
   BUCKET:'produtos'
 };
 const sb = createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+// Token para as funções do Supabase: a sessão de quem entrou (a chave publishable não é um JWT)
+async function _tokFn(){ try{ const r = await sb.auth.getSession(); const s = r && r.data && r.data.session; if (s && s.access_token) return s.access_token; }catch(e){} return CONFIG.SUPABASE_ANON_KEY; }
+
 const CLINICAS=[{k:'paredes',label:'Paredes',short:'P',col:'qtd_paredes'},{k:'povoa',label:'Póvoa',short:'L',col:'qtd_povoa'}];
 
 // ---------- estado ----------
@@ -579,7 +582,7 @@ window.lerFatura=async function(input){
   const dz=$('iaDz');dz.innerHTML='<span class="spin" style="border-color:rgba(27,146,198,.3);border-top-color:var(--primary)"></span><div style="margin-top:8px;font-weight:600;color:var(--ink)">A ler a fatura…</div>';
   try{
     const base64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file);});
-    const resp=await fetch(CONFIG.FATURA_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({imageBase64:base64,mediaType:file.type||'image/jpeg'})});
+    const resp=await fetch(CONFIG.FATURA_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+(await _tokFn())},body:JSON.stringify({imageBase64:base64,mediaType:file.type||'image/jpeg'})});
     const data=await resp.json();
     resetDz();
     if(!data.ok)throw new Error(data.error||'Erro na IA');
@@ -893,7 +896,7 @@ window.encomendarEmail=async function(){
   const b64=btoa(unescape(encodeURIComponent(csv)));
   msg($('encResult'),'A enviar…','warn');
   try{
-    const res=await fetch(CONFIG.RELATORIO_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({tipo:'encomenda',para:CONFIG.EMAIL_ENCOMENDA,assunto:'Encomenda - '+dt,html,excelB64:b64,nomeExcel:'encomenda_'+dt.replace(/\//g,'_')+'.csv'})});
+    const res=await fetch(CONFIG.RELATORIO_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+(await _tokFn())},body:JSON.stringify({tipo:'encomenda',para:CONFIG.EMAIL_ENCOMENDA,assunto:'Encomenda - '+dt,html,excelB64:b64,nomeExcel:'encomenda_'+dt.replace(/\//g,'_')+'.csv'})});
     const d=await res.json();
     if(d&&(d.ok||d.success||res.ok)){msg($('encResult'),'Encomenda enviada por email ✓','ok');}
     else{throw new Error(d.error||'Erro no envio');}
@@ -992,7 +995,7 @@ window.enviarRelatorioEmail=async function(){
   const html=`<div style="font-family:Arial,sans-serif;max-width:640px;margin:0 auto"><div style="background:#1B92C6;padding:22px;border-radius:12px 12px 0 0;text-align:center;color:#fff"><div style="font-size:19px;font-weight:700">Relatório de Implantes</div><div style="font-size:14px;opacity:.8">${periodo}</div></div><div style="background:#fff;padding:22px;border:1px solid #e8edf2;border-top:none;border-radius:0 0 12px 12px">${secoes}<div style="margin-top:16px;font-size:12px;color:#a0aec0;text-align:center">Dentalsaúde</div></div></div>`;
   msg($('relEnvio'),'A enviar…','warn');
   try{
-    const res=await fetch(CONFIG.RELATORIO_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+CONFIG.SUPABASE_ANON_KEY},body:JSON.stringify({tipo:'relatorio',para:CONFIG.EMAIL_ENCOMENDA,assunto:'Relatório implantes - '+periodo,html})});
+    const res=await fetch(CONFIG.RELATORIO_URL,{method:'POST',headers:{'Content-Type':'application/json','apikey':CONFIG.SUPABASE_ANON_KEY,'Authorization':'Bearer '+(await _tokFn())},body:JSON.stringify({tipo:'relatorio',para:CONFIG.EMAIL_ENCOMENDA,assunto:'Relatório implantes - '+periodo,html})});
     const d=await res.json();
     if(d&&(d.ok||d.success||res.ok))msg($('relEnvio'),'Relatório enviado ✓','ok');else throw new Error(d.error||'Erro');
   }catch(e){msg($('relEnvio'),'Erro: '+e.message,'err');}
