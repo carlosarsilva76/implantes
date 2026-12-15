@@ -291,6 +291,45 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #authgate{background:radial-gradient(90% 60% at 80% 0%,#2B4C7C 0%,rgba(43,76,124,0) 60%),radial-gradient(120% 55% at 30% 105%,#2B5BC8 0%,#223CB4 25%,rgba(34,60,180,0) 70%),#111A2E}
 #authgate .box{box-shadow:0 24px 60px rgba(0,0,0,.45)}
 #authgate .appic{border-radius:18px;width:72px;height:72px;box-shadow:0 8px 24px rgba(17,26,46,.45)}
+/* histórico + transferências pendentes */
+.pendbox{max-width:560px;margin:8px auto 0;padding:0 16px}
+.pend{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#FFF6E0,#FFF0CC);border:1px solid #F1D48A;border-radius:14px;padding:12px 14px;cursor:pointer}
+.pend .pi{flex:none;width:38px;height:38px;border-radius:11px;background:#fff;display:grid;place-items:center;color:var(--amber)}
+.pend .pi svg{width:20px;height:20px}
+.pend .pt{flex:1;min-width:0;font-size:13.5px;line-height:1.35}
+.pend .pt b{display:block;font-size:14.5px;color:var(--ink)}
+.pend .go{flex:none;background:var(--amber);color:#fff;font-weight:700;font-size:13px;border-radius:10px;padding:8px 12px}
+.pitem{border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px;background:#fff}
+.pitem .pn{font-weight:600;font-size:14.5px}
+.pitem .pm{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.pitem .pr{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px}
+.pitem .pr .q{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--ink)}
+.pitem .btnrow .btn{padding:10px}
+.hfind{max-width:560px;margin:0 auto;padding:0 16px 2px}
+.hfind input{width:100%;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 13px;font:inherit;font-size:14.5px;color:var(--ink)}
+.hday{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:16px 2px 7px}
+.hday:first-child{margin-top:4px}
+.hgrp{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.hrow{display:flex;align-items:flex-start;gap:11px;padding:11px 13px;border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:0}
+.hrow .hi{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;margin-top:1px}
+.hrow .hi svg{width:17px;height:17px}
+.hi.t-col{background:#E7EDFA;color:#2B5BC8}.hi.t-ent{background:var(--ok-bg);color:var(--ok)}.hi.t-sai{background:var(--red-bg);color:var(--red)}
+.hi.t-cor{background:var(--amber-bg);color:var(--amber)}.hi.t-tra{background:#E3F3F7;color:#1F7F99}.hi.t-pen{background:#FFF0CC;color:var(--amber)}
+.hrow .hb{flex:1;min-width:0}
+.hrow .hn{font-weight:600;font-size:14px;line-height:1.3}
+.hrow .hm{font-size:12px;color:var(--muted);margin-top:2px}
+.hrow .hm .r{font-family:ui-monospace,monospace}
+.hrow .ho{font-size:12.5px;color:var(--ink);margin-top:3px;font-style:italic;opacity:.8}
+.hrow .hr{flex:none;text-align:right}
+.hrow .hq{font-family:'Fraunces',serif;font-size:18px;font-weight:600;line-height:1.1}
+.hrow .hc{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}
+.hq.neg{color:var(--red)}.hq.pos{color:var(--ok)}
+.hlast{border:1px solid var(--line);border-radius:12px;margin:-2px 0 12px;overflow:hidden;background:#fff}
+.hlast .hl-t{font-size:12px;font-weight:700;color:var(--muted);padding:8px 12px 4px;text-transform:uppercase;letter-spacing:.04em}
+.hlast .hl{display:flex;gap:8px;padding:6px 12px;font-size:12.5px;border-top:1px solid var(--line)}
+.hlast .hl:first-of-type{border-top:0}
+.hwarn{background:var(--amber-bg);color:#8a5d00;font-size:13px;font-weight:600;padding:9px 12px}
 </style>
 </head>
 <body>
@@ -329,6 +368,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   <!-- STOCK VIEW -->
   <div id="view-stock">
     <div class="chips" id="cats"></div>
+    <div class="pendbox" id="pendBox"></div>
     <div class="stats" id="stats"></div>
     <div class="list" id="stockList"></div>
   </div>
@@ -356,6 +396,15 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
         <div id="relResult" style="margin-top:14px"></div>
       </div>
     </div>
+  </div>
+
+  <!-- HISTORICO VIEW -->
+  <div id="view-historico" class="hidden">
+    <div class="searchwrap"><h2 class="serif" style="font-size:22px;padding:4px 0">Histórico de movimentos</h2></div>
+    <div class="hfind"><input id="hq" type="search" placeholder="Procurar produto, referência ou nota" oninput="histRender()"></div>
+    <div class="chips" id="histClin"></div>
+    <div class="chips" id="histTipo" style="padding-top:2px"></div>
+    <div class="list" id="histList"></div>
   </div>
 
   <button class="fab" id="fab" onclick="openNovoProduto()" title="Novo produto">
@@ -407,6 +456,8 @@ let CATS_TABLE=false;
 let EXPSEL=new Set(), EXPCAT='Todas', EXPQ='';
 let SAIDA_VID=null;
 let iaProdutos=[];
+let PEND=[];          // transferências à espera de serem aceites
+let HIST={clin:'Todas',tipo:'Todos',pid:null,rows:[],more:false,loading:false};
 
 // ---------- helpers ----------
 const $=id=>document.getElementById(id);
@@ -430,6 +481,37 @@ const CAT_IC={
   outro:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg>'
 };
 function catKey(c){c=(c||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(c.startsWith('implant'))return'implante';if(c.startsWith('protet'))return'protetico';if(c.startsWith('consum'))return'consumivel';return'outro';}
+function semAcento(x){return (x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();}
+function normTipo(t){const k=semAcento(t);
+  if(k.startsWith('coloca'))return'Colocação';if(k.startsWith('entrada'))return'Entrada';if(k.startsWith('saida'))return'Saída';
+  if(k.startsWith('corre'))return'Correção';if(k==='transferencia pendente')return'Transferência pendente';
+  if(k==='transferencia devolvida')return'Transferência devolvida';if(k.startsWith('transfer'))return'Transferência';return t||'—';}
+function tipoGrupo(t){const n=normTipo(t);return n.startsWith('Transfer')?'Transferência':n;}
+function rotaDe(m){ // "Paredes → Póvoa de Lanhoso"
+  const r=(m.clinica||m.obs||'').split('→').map(x=>x.trim());
+  const de=semAcento(r[0]).startsWith('paredes')?'paredes':'povoa';
+  return {de,para:de==='paredes'?'povoa':'paredes',deCol:de==='paredes'?'qtd_paredes':'qtd_povoa',paraCol:de==='paredes'?'qtd_povoa':'qtd_paredes',
+    deLbl:de==='paredes'?'Paredes':'Póvoa de Lanhoso',paraLbl:de==='paredes'?'Póvoa de Lanhoso':'Paredes'};
+}
+function prodDeMov(m){let v=m.variante_id!=null?VARIDX[m.variante_id]:null;
+  if(!v&&m.ref)v=Object.values(VARIDX).find(x=>(x.ref||'').toLowerCase()===(m.ref||'').toLowerCase());
+  const p=v?PRODUTOS.find(x=>x.id===v.produto_id):null;return {v,p};}
+function obsVisivel(m){let o=(m.obs||'').trim();if(!o||o===m.clinica||o==='Ajuste rápido')return'';
+  if(tipoGrupo(m.tipo)==='Transferência'&&o.includes('·')){o=o.split('·').slice(1).join('·').trim();o=o.charAt(0).toUpperCase()+o.slice(1);}
+  return o;}
+function horaDe(ts){if(!ts)return'';const d=new Date(ts);return d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});}
+function diaTitulo(iso){if(!iso)return'Sem data';const hoje=todayISO();const ont=new Date(Date.now()-864e5).toISOString().slice(0,10);
+  if(iso===hoje)return'Hoje';if(iso===ont)return'Ontem';
+  return new Date(iso+'T12:00:00').toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+const TIPO_IC={
+  'Colocação':['t-col','<path d="M12 2v6"/><path d="M8 8h8l-1 4H9z"/><path d="M10 12l.6 9h2.8l.6-9"/>'],
+  'Entrada':['t-ent','<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'],
+  'Saída':['t-sai','<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>'],
+  'Correção':['t-cor','<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'],
+  'Transferência':['t-tra','<path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/>'],
+  'Transferência pendente':['t-pen','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+  'Transferência devolvida':['t-cor','<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>']};
+function tipoIcone(t){const x=TIPO_IC[t]||TIPO_IC['Correção'];return `<div class="hi ${x[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${x[1]}</svg></div>`;}
 function qtyClass(t){return t===0?'red':(t<=3?'amber':'');}
 
 // ---------- AUTH ----------
@@ -474,7 +556,10 @@ window.loadStock=async function(refresh){
   try{const{data:cc,error:ec}=await sb.from('imp_categorias').select('nome');if(!ec&&cc){tabCats=cc.map(x=>x.nome);CATS_TABLE=true;}else{CATS_TABLE=false;}}catch(e){CATS_TABLE=false;}
   CATEGORIAS=Array.from(new Set([...(CATS_TABLE?tabCats:baseCats),...PRODUTOS.map(p=>p.categoria).filter(Boolean)])).sort((a,b)=>a.localeCompare(b));
   const dl=$('catList');if(dl)dl.innerHTML=CATEGORIAS.map(c=>`<option value="${esc(c)}">`).join('');
-  renderCats();renderStats();renderStock();updateCartBadge();
+  try{const{data:pd,error:ep}=await sb.from('imp_movimentos').select('*').eq('tipo','Transferência pendente').order('criado_em');PEND=ep?[]:(pd||[]);}catch(e){PEND=[];}
+  Object.values(VARIDX).forEach(v=>{v.chega_paredes=0;v.chega_povoa=0;});
+  PEND.forEach(m=>{const v=VARIDX[m.variante_id];if(v){const r=rotaDe(m);v['chega_'+r.para]+=(m.qty||0);}});
+  renderCats();renderPend();renderStats();renderStock();updateCartBadge();
   if(refresh)toast('Atualizado ✓');
 };
 
@@ -548,7 +633,7 @@ window.renderStock=function(){
       const valb=vi?`<span class="badge ${vi.kind}" style="flex:none" title="Validade">${vi.kind==='red'?'⚠ ':''}${vi.txt}</span>`:'';
       return `
       <div class="vrow2">
-        <div class="vhead"><span class="vb">${esc(v.marca||'—')}</span><span class="vref">${esc(v.ref)}</span>${v.descricao?`<span style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">${esc(v.descricao)}</span>`:''}${valb}</div>
+        <div class="vhead"><span class="vb">${esc(v.marca||'—')}</span><span class="vref">${esc(v.ref)}</span>${v.descricao?`<span style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">${esc(v.descricao)}</span>`:''}${valb}${v.chega_paredes?`<span class="badge amber" style="flex:none">${v.chega_paredes} a caminho de Paredes</span>`:''}${v.chega_povoa?`<span class="badge amber" style="flex:none">${v.chega_povoa} a caminho da Póvoa</span>`:''}</div>
         <div class="vclin">
           <div class="cstep"><span>Paredes</span><button onclick="adjVar(${v.id},'qtd_paredes',-1,event)">−</button><b id="vq-${v.id}-paredes">${v.qtd_paredes}</b><button onclick="adjVar(${v.id},'qtd_paredes',1,event)">+</button></div>
           <div class="cstep"><span>Póvoa</span><button onclick="adjVar(${v.id},'qtd_povoa',-1,event)">−</button><b id="vq-${v.id}-povoa">${v.qtd_povoa}</b><button onclick="adjVar(${v.id},'qtd_povoa',1,event)">+</button></div>
@@ -568,7 +653,7 @@ window.renderStock=function(){
       </div>
       <div class="variants ${autoOpen}" id="vars-${p.id}">
         ${vrows}
-        <div style="padding:8px 2px 2px"><button class="btn sec" style="padding:9px" onclick="openEditProduto('${p.id}')">Editar produto</button></div>
+        <div class="btnrow" style="padding:8px 2px 2px"><button class="btn sec" style="padding:9px" onclick="openHistorico('${p.id}')">Histórico</button><button class="btn sec" style="padding:9px" onclick="openEditProduto('${p.id}')">Editar produto</button></div>
       </div>
     </div>`;
   }).join('');
@@ -621,16 +706,119 @@ window.transferir=async function(vid){
   const fromCol=dir==='p2l'?'qtd_paredes':'qtd_povoa';
   const toCol=dir==='p2l'?'qtd_povoa':'qtd_paredes';
   if((v[fromCol]||0)<qty){msg($('trResult'),'Não há stock suficiente na origem (tens '+(v[fromCol]||0)+').','warn');return;}
-  v[fromCol]-=qty;v[toCol]+=qty;v.quantidade=v.qtd_paredes+v.qtd_povoa;
-  await sb.from('imp_variantes').update({qtd_paredes:v.qtd_paredes,qtd_povoa:v.qtd_povoa,quantidade:v.quantidade}).eq('id',vid);
   const rota=dir==='p2l'?'Paredes → Póvoa de Lanhoso':'Póvoa de Lanhoso → Paredes';
-  await sb.from('imp_movimentos').insert({variante_id:vid,ref:v.ref,tipo:'Transferência',qty,data:todayISO(),clinica:rota,obs:rota});
-  toast('Transferido ✓');closeSheet();await loadStock();
+  const{error:em}=await sb.from('imp_movimentos').insert({variante_id:vid,ref:v.ref,tipo:'Transferência pendente',qty,data:todayISO(),clinica:rota,obs:rota});
+  if(em){msg($('trResult'),'Não foi possível registar a transferência. Tenta outra vez.','warn');return;}
+  v[fromCol]-=qty;v.quantidade=v.qtd_paredes+v.qtd_povoa;
+  await sb.from('imp_variantes').update({[fromCol]:v[fromCol],quantidade:v.quantidade}).eq('id',vid);
+  toast(dir==='p2l'?'Enviado ✓ Falta aceitar na Póvoa':'Enviado ✓ Falta aceitar em Paredes');closeSheet();await loadStock();
+};
+
+// ---------- transferências pendentes ----------
+function renderPend(){
+  const box=$('pendBox');if(!box)return;
+  if(!PEND.length){box.innerHTML='';return;}
+  const dest={paredes:0,povoa:0};PEND.forEach(m=>{dest[rotaDe(m).para]+=(m.qty||0);});
+  const partes=[];if(dest.povoa)partes.push(`${dest.povoa} un. para a Póvoa`);if(dest.paredes)partes.push(`${dest.paredes} un. para Paredes`);
+  box.innerHTML=`<div class="pend" onclick="openPendentes()"><div class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
+    <div class="pt"><b>${PEND.length===1?'1 transferência a caminho':PEND.length+' transferências a caminho'}</b>${partes.join(' · ')}</div><span class="go">Aceitar</span></div>`;
+}
+window.openPendentes=function(){
+  if(!PEND.length){closeSheet();return;}
+  openSheet(`
+    <h2 class="serif">Transferências a caminho</h2>
+    <div class="ssub">Quando o material chegar, carrega em <b>Aceitar</b> para entrar no stock dessa clínica.</div>
+    ${PEND.map(m=>{const{v,p}=prodDeMov(m);const r=rotaDe(m);return `<div class="pitem">
+      <div class="pn">${esc(p?p.nome:(m.ref||'Produto'))}</div>
+      <div class="pm">${esc(v&&v.marca||'—')} · <span style="font-family:ui-monospace,monospace">${esc(m.ref||'')}</span> · enviado ${fmtPT(m.data)}${m.criado_em?' às '+horaDe(m.criado_em):''}</div>
+      <div class="pr"><span class="q">${m.qty}</span><span>un. · ${esc(r.deLbl)} → <b>${esc(r.paraLbl)}</b></span></div>
+      <div class="btnrow"><button class="btn sec" onclick="devolverTransf(${m.id})">Devolver</button><button class="btn" onclick="aceitarTransf(${m.id})">Aceitar em ${r.para==='povoa'?'Póvoa':'Paredes'}</button></div>
+    </div>`;}).join('')}
+  `);
+};
+async function fecharTransf(id,aceitar){
+  const m=PEND.find(x=>x.id===id);if(!m)return;
+  const r=rotaDe(m);
+  const col=aceitar?r.paraCol:r.deCol;
+  const nota=(aceitar?`${r.deLbl} → ${r.paraLbl} · recebido a ${fmtPT(todayISO())}`:`${r.deLbl} → ${r.paraLbl} · devolvido a ${fmtPT(todayISO())}`);
+  // marcar primeiro o movimento (só se ainda estiver pendente) para não somar duas vezes
+  const{data:upd,error:eu}=await sb.from('imp_movimentos').update({tipo:aceitar?'Transferência':'Transferência devolvida',obs:nota}).eq('id',id).eq('tipo','Transferência pendente').select('id');
+  if(eu){toast('Erro ao gravar. Tenta outra vez.');return;}
+  if(!upd||!upd.length){toast('Esta transferência já tinha sido tratada');await loadStock();openPendentes();return;}
+  const{data:fr}=await sb.from('imp_variantes').select('id,qtd_paredes,qtd_povoa').eq('id',m.variante_id).single();
+  if(fr){const novo={qtd_paredes:fr.qtd_paredes||0,qtd_povoa:fr.qtd_povoa||0};novo[col]+=(m.qty||0);
+    await sb.from('imp_variantes').update({[col]:novo[col],quantidade:novo.qtd_paredes+novo.qtd_povoa}).eq('id',m.variante_id);}
+  toast(aceitar?`Aceite ✓ ${m.qty} un. em ${r.paraLbl}`:`Devolvido ✓ ${m.qty} un. voltaram a ${r.deLbl}`);
+  await loadStock();
+  if(PEND.length)openPendentes();else closeSheet();
+}
+window.aceitarTransf=id=>fecharTransf(id,true);
+window.devolverTransf=id=>{if(confirm('Devolver? O material volta ao stock da clínica de origem.'))fecharTransf(id,false);};
+
+// ---------- histórico de movimentos ----------
+window.openHistorico=function(pid){
+  closeSheet();
+  HIST.pid=pid||null;HIST.rows=[];HIST.more=false;
+  if(!pid){HIST.clin='Todas';HIST.tipo='Todos';}
+  const q=$('hq');if(q)q.value='';
+  nav('historico');
+  histLoad();
+};
+async function histLoad(){
+  if(HIST.loading)return;HIST.loading=true;
+  if(!HIST.rows.length)$('histList').innerHTML='<div class="empty">A carregar…</div>';
+  const N=200;
+  let qy=sb.from('imp_movimentos').select('*').order('criado_em',{ascending:false}).range(HIST.rows.length,HIST.rows.length+N-1);
+  if(HIST.pid){const p=PRODUTOS.find(x=>String(x.id)===String(HIST.pid));const ids=p?p.variantes.map(v=>v.id):[];qy=qy.in('variante_id',ids.length?ids:[-1]);}
+  const{data,error}=await qy;HIST.loading=false;
+  if(error){$('histList').innerHTML='<div class="empty">Não foi possível carregar o histórico.</div>';return;}
+  HIST.rows=HIST.rows.concat(data||[]);HIST.more=(data||[]).length===N;
+  histRender();
+}
+window.histMais=()=>histLoad();
+window.histSet=function(k,v){HIST[k]=v;histRender();};
+window.histTodos=function(){HIST.pid=null;HIST.rows=[];histLoad();};
+window.histRender=function(){
+  const clins=['Todas','Paredes','Póvoa'],tipos=['Todos','Colocação','Entrada','Saída','Transferência','Correção'];
+  $('histClin').innerHTML=clins.map(c=>`<button class="chip ${HIST.clin===c?'on':''}" onclick="histSet('clin','${c}')">${c}</button>`).join('');
+  $('histTipo').innerHTML=tipos.map(t=>`<button class="chip ${HIST.tipo===t?'on':''}" onclick="histSet('tipo','${t}')">${t}</button>`).join('');
+  const q=semAcento($('hq').value);
+  let list=HIST.rows.filter(m=>{
+    if(HIST.clin!=='Todas'){const c=semAcento(m.clinica);if(!c.includes(HIST.clin==='Paredes'?'paredes':'povoa'))return false;}
+    if(HIST.tipo!=='Todos'&&tipoGrupo(m.tipo)!==HIST.tipo)return false;
+    if(q){const{v,p}=prodDeMov(m);const txt=semAcento([p&&p.nome,v&&v.marca,m.ref,m.obs].join(' '));if(!txt.includes(q))return false;}
+    return true;
+  });
+  list.sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado_em||'').localeCompare(a.criado_em||''));
+  let h='';
+  if(HIST.pid){const p=PRODUTOS.find(x=>String(x.id)===String(HIST.pid));
+    h+=`<div style="display:flex;align-items:center;justify-content:space-between;background:var(--primary-bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13.5px;font-weight:600;color:var(--primary-d);margin-bottom:6px"><span>Só: ${esc(p?p.nome:'produto')}</span><button onclick="histTodos()" style="color:var(--primary);font-weight:600">Ver todos ✕</button></div>`;}
+  if(!list.length){$('histList').innerHTML=h+`<div class="empty">${HIST.rows.length?'Nada encontrado com estes filtros.':'Ainda não há movimentos.'}</div>`;return;}
+  let dia=null,aberto=false;
+  list.forEach(m=>{
+    if(m.data!==dia){if(aberto)h+='</div>';dia=m.data;h+=`<div class="hday">${esc(diaTitulo(dia))}</div><div class="hgrp">`;aberto=true;}
+    const t=normTipo(m.tipo);const{v,p}=prodDeMov(m);
+    const g=tipoGrupo(t);
+    const sinal=g==='Entrada'?'+':(g==='Saída'||g==='Colocação')?'−':'';
+    const cls=g==='Entrada'?'pos':(g==='Saída'||g==='Colocação')?'neg':'';
+    const clin=g==='Transferência'?(m.clinica||'').replace('Póvoa de Lanhoso','Póvoa'):(m.clinica||'').replace(/P[oó]voa de Lanhoso/,'Póvoa');
+    const obs=obsVisivel(m);
+    const tlabel=t==='Transferência pendente'?'Transferência · à espera de aceitar':t==='Transferência devolvida'?'Transferência devolvida':t+(m.obs==='Ajuste rápido'?' · ajuste rápido':'');
+    h+=`<div class="hrow">${tipoIcone(t)}
+      <div class="hb"><div class="hn">${esc(p?p.nome:(m.ref||'Produto apagado'))}</div>
+        <div class="hm">${esc(tlabel)} · ${esc(v&&v.marca||'—')} · <span class="r">${esc(m.ref||'')}</span></div>
+        ${obs?`<div class="ho">${esc(obs)}</div>`:''}</div>
+      <div class="hr"><div class="hq ${cls}">${sinal}${m.qty??''}</div><div class="hc">${esc(clin||'—')}${m.criado_em?' · '+horaDe(m.criado_em):''}</div></div>
+    </div>`;
+  });
+  if(aberto)h+='</div>';
+  if(HIST.more)h+=`<button class="btn sec" style="margin-top:14px" onclick="histMais()">Carregar mais antigos</button>`;
+  $('histList').innerHTML=h;
 };
 
 // ---------- navegação ----------
 window.nav=function(v){
-  ['stock','desejos','relatorio'].forEach(x=>{const el=$('view-'+x);if(el)el.classList.toggle('hidden',x!==v);});
+  ['stock','desejos','relatorio','historico'].forEach(x=>{const el=$('view-'+x);if(el)el.classList.toggle('hidden',x!==v);});
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===v));
   $('fab').style.display=v==='stock'?'grid':'none';
   $('hsearch').classList.toggle('hidden',v!=='stock');
@@ -804,8 +992,19 @@ window.saidaPick=function(vid){
   $('sSel').innerHTML=`<div style="display:flex;align-items:center;gap:10px;background:var(--primary-bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px">
       <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(p?p.nome:'')}</div><div style="font-size:12.5px;color:var(--muted)"><span class="vb" style="padding:1px 6px">${esc(v.marca||'—')}</span> ${esc(v.ref)} · Paredes ${v.qtd_paredes||0} · Póvoa ${v.qtd_povoa||0}</div></div>
       <button onclick="SAIDA_VID=null;$('sSel').innerHTML=''" style="color:var(--red);font-size:20px">×</button>
-    </div>`;
+    </div><div id="sLast"></div>`;
+  ultimosMovs(vid);
 };
+async function ultimosMovs(vid){
+  const{data}=await sb.from('imp_movimentos').select('*').eq('variante_id',vid).order('criado_em',{ascending:false}).limit(5);
+  const el=$('sLast');if(!el||SAIDA_VID!==vid)return;
+  const ms=data||[];
+  if(!ms.length){el.innerHTML='<div class="hlast"><div class="hl-t">Últimos movimentos</div><div class="hl" style="color:var(--muted)">Ainda sem movimentos.</div></div>';return;}
+  const hoje=ms.filter(m=>m.data===todayISO()&&tipoGrupo(m.tipo)==='Colocação');
+  const nHoje=hoje.reduce((s,m)=>s+(m.qty||0),0);
+  el.innerHTML=`<div class="hlast">${nHoje?`<div class="hwarn">⚠ Já foi registada ${nHoje===1?'1 colocação':nHoje+' colocações'} desta referência hoje.</div>`:''}<div class="hl-t">Últimos movimentos</div>
+    ${ms.map(m=>{const t=normTipo(m.tipo);const g=tipoGrupo(t);return `<div class="hl"><span style="color:var(--muted);font-family:ui-monospace,monospace;font-size:11.5px">${fmtPT(m.data)}</span><span style="flex:1;min-width:0">${esc(t)}${obsVisivel(m)?' · <i>'+esc(obsVisivel(m))+'</i>':''}</span><span style="color:var(--muted)">${esc((m.clinica||'').replace(/P[oó]voa de Lanhoso/g,'Póvoa'))}</span><b>${g==='Entrada'?'+':(g==='Saída'||g==='Colocação')?'−':''}${m.qty??''}</b></div>`;}).join('')}</div>`;
+}
 window.checkSaiRef=function(){
   const ref=($('sRef').value||'').trim();
   const v=Object.values(VARIDX).find(x=>x.ref.toLowerCase()===ref.toLowerCase());
@@ -1072,16 +1271,16 @@ async function relMovs(){
   const ini=$('relIni').value, fim=$('relFim').value, tipo=$('relTipo').value, cat=$('relCat').value;
   if(!ini||!fim){$('relResult').innerHTML='<div class="msg show warn">Escolhe as duas datas.</div>';return null;}
   let qy=sb.from('imp_movimentos').select('*').gte('data',ini).lte('data',fim).order('data');
-  if(tipo&&tipo!=='Todos')qy=qy.eq('tipo',tipo);
   const{data:movs}=await qy;
   let list=movs||[];
+  if(tipo&&tipo!=='Todos')list=list.filter(m=>tipoGrupo(m.tipo)===tipo);
   if(cat&&cat!=='Todas')list=list.filter(m=>movCat(m)===cat);
   return {movs:list,ini,fim,tipo,cat};
 }
 function clinKey(m){
-  if(m.tipo==='Transferência')return 'Transferências';
-  if(m.clinica==='Paredes')return 'Paredes';
-  if(m.clinica==='Póvoa de Lanhoso')return 'Póvoa de Lanhoso';
+  if(tipoGrupo(m.tipo)==='Transferência')return 'Transferências';
+  if(semAcento(m.clinica)==='paredes')return 'Paredes';
+  if(semAcento(m.clinica)==='povoa de lanhoso')return 'Póvoa de Lanhoso';
   return m.clinica||'Sem clínica';
 }
 function agrupaClinica(movs){
@@ -1095,10 +1294,10 @@ window.gerarRelatorio=async function(){
   if(!movs.length){$('relResult').innerHTML='<div class="msg show warn">Sem movimentos no período/filtro escolhido.</div>';return;}
   let h=`<div style="font-size:13px;color:var(--muted);margin-bottom:12px">${fmtPT(ini)} – ${fmtPT(fim)}${cat!=='Todas'?' · '+esc(cat):''}${tipo!=='Todos'?' · '+esc(tipo):''} · ${movs.length} movimento(s)</div>`;
   agrupaClinica(movs).forEach(({clinica,movs:ms})=>{
-    const ent=ms.filter(m=>m.tipo==='Entrada').reduce((s,m)=>s+(m.qty||0),0);
-    const sai=ms.filter(m=>['Saída','Colocação'].includes(m.tipo)).reduce((s,m)=>s+(m.qty||0),0);
+    const ent=ms.filter(m=>tipoGrupo(m.tipo)==='Entrada').reduce((s,m)=>s+(m.qty||0),0);
+    const sai=ms.filter(m=>['Saída','Colocação'].includes(tipoGrupo(m.tipo))).reduce((s,m)=>s+(m.qty||0),0);
     h+=`<div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 7px"><div style="font-family:'Fraunces',serif;font-size:16px;font-weight:600">${esc(clinica)}</div><div style="font-size:12px;color:var(--muted)">${ent?`<span style="color:var(--ok)">+${ent}</span> `:''}${sai?`<span style="color:var(--red)">−${sai}</span> `:''}· ${ms.length}</div></div>`;
-    h+=`<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden">${ms.map(m=>`<div style="display:flex;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px"><span style="color:var(--muted);font-family:ui-monospace,monospace;font-size:11.5px">${fmtPT(m.data)}</span><span style="flex:1;min-width:0;font-family:ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.ref||'')}</span><span class="badge ${m.tipo==='Entrada'?'ok':m.tipo==='Correção'?'amber':m.tipo==='Transferência'?'brand':'red'}">${esc(m.tipo)} ${m.qty}</span></div>`).join('')}</div>`;
+    h+=`<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden">${ms.map(m=>`<div style="display:flex;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px"><span style="color:var(--muted);font-family:ui-monospace,monospace;font-size:11.5px">${fmtPT(m.data)}</span><span style="flex:1;min-width:0;font-family:ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(m.ref||'')}</span><span class="badge ${m.tipo==='Entrada'?'ok':m.tipo==='Correção'?'amber':tipoGrupo(m.tipo)==='Transferência'?'brand':'red'}">${esc(m.tipo)} ${m.qty}</span></div>`).join('')}</div>`;
   });
   h+=`<button class="btn" style="margin-top:14px" onclick="enviarRelatorioEmail()">📧 Enviar por email</button><div id="relEnvio"></div>`;
   $('relResult').innerHTML=h;
@@ -1110,8 +1309,8 @@ window.enviarRelatorioEmail=async function(){
   const periodo=`${fmtPT(ini)} – ${fmtPT(fim)}${cat!=='Todas'?' · '+cat:''}${tipo!=='Todos'?' · '+tipo:''}`;
   let secoes='';
   agrupaClinica(movs).forEach(({clinica,movs:ms})=>{
-    const ent=ms.filter(m=>m.tipo==='Entrada').reduce((s,m)=>s+(m.qty||0),0);
-    const sai=ms.filter(m=>['Saída','Colocação'].includes(m.tipo)).reduce((s,m)=>s+(m.qty||0),0);
+    const ent=ms.filter(m=>tipoGrupo(m.tipo)==='Entrada').reduce((s,m)=>s+(m.qty||0),0);
+    const sai=ms.filter(m=>['Saída','Colocação'].includes(tipoGrupo(m.tipo))).reduce((s,m)=>s+(m.qty||0),0);
     const tbl=`<table style="width:100%;border-collapse:collapse;font-size:13px"><tr style="background:#f0f5f8"><th style="padding:7px;text-align:left">Data</th><th style="padding:7px;text-align:left">Ref</th><th style="padding:7px;text-align:left">Tipo</th><th style="padding:7px;text-align:center">Qt</th></tr>${ms.map(m=>`<tr><td style="padding:6px;border-top:1px solid #eee">${fmtPT(m.data)}</td><td style="padding:6px;border-top:1px solid #eee">${esc(m.ref||'')}</td><td style="padding:6px;border-top:1px solid #eee">${esc(m.tipo)}</td><td style="padding:6px;border-top:1px solid #eee;text-align:center">${m.qty}</td></tr>`).join('')}</table>`;
     secoes+=`<div style="margin-top:18px"><div style="font-size:16px;font-weight:700;color:#1E3F8F;margin-bottom:6px">${esc(clinica)}</div><p style="font-size:13px;margin:0 0 8px;color:#555">Entradas: <strong>${ent}</strong> · Saídas: <strong>${sai}</strong> · ${ms.length} movimento(s)</p>${tbl}</div>`;
   });
@@ -1228,7 +1427,7 @@ window.openMais=function(){
       <button class="mtile" onclick="closeSheet();nav('relatorio')"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v2M12 10v7M17 6v11"/></svg></span><span>Relatório<small>Movimentos do mês</small></span></button>
       <button class="mtile" onclick="closeSheet();openExport()"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15l3 3 3-3"/></svg></span><span>Exportar<small>Excel ou PDF</small></span></button>
       <button class="mtile" onclick="closeSheet();openSaida()"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg></span><span>Registar saída<small>Colocação ou saída</small></span></button>
-      <button class="mtile" onclick="closeSheet();nav('stock')"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>Stock<small>Voltar à lista</small></span></button>
+      <button class="mtile" onclick="openHistorico()"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span><span>Histórico<small>O que já foi lançado</small></span></button>
     </div>
   `);
 };
