@@ -18,6 +18,8 @@ Antes de enviar (push) para o `main`, mostrar o que muda e pedir OK: enviar = pu
 
 ## Supabase (partilhado com outras apps da Dentalsaúde)
 - Tabelas desta app: `imp_produtos`, `imp_variantes` (stock por clínica: `qtd_paredes`, `qtd_povoa`), `imp_movimentos`, `imp_categorias`, `imp_desejos`; bucket de fotos `produtos`.
+- Lotes (desde 18/12/2026, SQL em `Stock_implantes/18_12_2026/` fora do repo): `imp_variantes.gtin` (código (01) da caixa), `imp_movimentos.lote`, `imp_lotes` (qtd por variante+lote+clínica `paredes`/`povoa`; o total continua em `imp_variantes`, o que não tem lote é «sem lote»), `imp_colocacoes` (lote → doente pelo ID SMD, sem nome). Se estas tabelas faltarem a app esconde as funções de lotes.
+- Leitura da caixa: etiqueta GS1 DataMatrix lida com `zxing-wasm` (jsdelivr); (01) GTIN, (10) lote, (17) validade. Por foto procura o código em bocados ampliados (é pequeno na etiqueta).
 - Funções: `ler-fatura-implantes` (lê faturas com IA), `enviar-relatorio` (emails de encomenda e relatório).
 - A chave no `index.html` é a pública (publishable); é normal estar lá.
 - **Nunca** alterar a estrutura da base de dados, nem tabelas de outras apps (`stk_*` da Stock Clínicas, tabelas da App de faturação, `stock`/`movimentos` antigas). Alterações de SQL: escrever o script e pedir ao Carlos para o correr no painel do Supabase.
