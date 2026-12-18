@@ -369,6 +369,46 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .rrow .rm{font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.45}
 .rrow .rm .c{font-family:ui-monospace,monospace;color:var(--ink)}
 .rrow .rx{margin-top:8px;font-size:12.5px;color:var(--red);font-weight:600}
+.rrow .rbtns{display:flex;gap:16px;align-items:center}
+.rrow .rpp{margin-top:8px;font-size:12.5px;color:var(--steel);font-weight:700}
+/* ---- Passaporte de implantes ---- */
+#pp{position:fixed;inset:0;z-index:300;background:#e9edf2;overflow:auto;-webkit-overflow-scrolling:touch}
+#pp.hidden{display:none}
+#pp .ppbar{position:sticky;top:0;display:flex;gap:10px;justify-content:flex-end;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(233,237,242,.94);backdrop-filter:blur(6px)}
+#pp .ppbar button{padding:10px 16px;border-radius:11px;font-weight:700;font-size:14px;border:1px solid #c9d2dd;background:#fff;color:#1b2a3a}
+#pp .ppbar button.pri{background:#173a63;color:#fff;border-color:#173a63}
+.ppdoc{width:210mm;max-width:calc(100% - 20px);min-height:290mm;margin:6px auto 30px;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.12);padding:16mm 15mm 12mm;box-sizing:border-box;display:flex;flex-direction:column;color:#1b2a3a;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
+.ppdoc .pphead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:2px solid #173a63;padding-bottom:12px}
+.ppdoc .pphead img{width:58mm;height:auto}
+.ppdoc .pphead .t{text-align:right}
+.ppdoc .pphead .t b{display:block;font-size:21px;letter-spacing:.3px;color:#173a63}
+.ppdoc .pphead .t span{font-size:11px;color:#5d6b7a;text-transform:uppercase;letter-spacing:1.2px}
+.ppdoc .ppdoente{display:grid;grid-template-columns:1fr auto;gap:4px 20px;margin:16px 0 6px;padding:12px 14px;background:#f2f6fa;border-radius:8px;font-size:13px}
+.ppdoc .ppdoente .k{font-size:10px;color:#5d6b7a;text-transform:uppercase;letter-spacing:1px}
+.ppdoc .ppdoente .v{font-size:15px;font-weight:700;min-height:18px}
+.ppdoc .ppdoente .linha{border-bottom:1px solid #9aa7b5;min-width:90mm;height:18px}
+.ppdoc table{width:100%;border-collapse:collapse;margin-top:12px;font-size:11.5px}
+.ppdoc th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.8px;color:#5d6b7a;font-weight:700;border-bottom:1.5px solid #173a63;padding:6px 5px}
+.ppdoc td{border-bottom:1px solid #dde3ea;padding:8px 5px;vertical-align:top;line-height:1.35}
+.ppdoc td .s{color:#5d6b7a;font-size:10.5px}
+.ppdoc td.dn{font-size:16px;font-weight:800;color:#173a63;text-align:center}
+.ppdoc td.mono,.ppdoc td .mono{font-family:ui-monospace,Menlo,monospace;font-size:11px}
+.ppdoc .ppnota{margin-top:16px;font-size:11px;color:#3c4a59;line-height:1.5}
+.ppdoc .ppass{display:flex;justify-content:space-between;gap:20px;margin-top:26px;font-size:11px;color:#5d6b7a}
+.ppdoc .ppass div{flex:1;border-top:1px solid #9aa7b5;padding-top:4px}
+.ppdoc .ppfoot{margin-top:auto;padding-top:14px;border-top:1px solid #dde3ea;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:10px;color:#3c4a59;line-height:1.45}
+.ppdoc .ppfoot b{color:#173a63;font-size:11px}
+.ppdoc .ppfoot .w{grid-column:1/-1;text-align:center;color:#2f8fd0;font-weight:700;font-size:11px;letter-spacing:.4px}
+.ppsel{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ppsel input{width:20px;height:20px;margin-top:1px;flex:none}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
+  body>*:not(#pp){display:none!important}
+  #pp{position:static;overflow:visible;background:#fff}
+  #pp .ppbar{display:none}
+  .ppdoc{margin:0;box-shadow:none;max-width:none;width:210mm;min-height:290mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -1110,7 +1150,8 @@ function openCaixa(g,vid,modo){
         <div class="field"><label>Dente / posição</label><input id="cxDente" inputmode="numeric" placeholder="Ex.: 36"></div></div>
       <div class="row2"><div class="field"><label>Médico</label><input id="cxMedico" list="cxMeds" value="${esc(medicos[0]||'')}" placeholder="Nome"><datalist id="cxMeds">${medicos.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
         <div class="field"><label>Data</label><input id="cxDataC" type="date" value="${todayISO()}"></div></div>
-      <div class="field"><label>Nota (opcional)</label><input id="cxObs" placeholder="Observação"></div>
+      <div class="row2"><div class="field"><label>Carga imediata?</label><select id="cxCarga"><option value="">—</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div>
+        <div class="field"><label>Nota (opcional)</label><input id="cxObs" placeholder="Observação"></div></div>
       <button class="btn" onclick="cxColocacao()">Registar colocação</button>
     </div>
     <div id="cxP-atribuir">
@@ -1171,13 +1212,14 @@ window.cxColocacao=async function(){
   if(!doente){msg($('cxRes'),'Escreva o ID do doente (SMD).','warn');$('cxDoente').focus();return;}
   const vs=valStatus(g.validade);
   if(vs&&vs.kind==='red'&&!confirm('Atenção: este implante está FORA DA VALIDADE. Registar mesmo assim?'))return;
-  const r=await registarColocacao({v,k,lote:g.lote,validade:g.validade,gtin:g.gtin,doente,dente,medico,data,nota,qty:1});
+  const r=await registarColocacao({v,k,lote:g.lote,validade:g.validade,gtin:g.gtin,doente,dente,medico,data,nota,carga:$('cxCarga').value,qty:1});
   if(r.erro){msg($('cxRes'),r.erro,'warn');return;}
   cxDepois(`✓ Colocação registada: ${v.ref}${g.lote?' · lote '+g.lote:''} · doente ${doente}${dente?' · dente '+dente:''}`);
 };
 // usada pela leitura da caixa e pelo ecrã «Saída» manual
-async function registarColocacao({v,k,lote,validade,gtin,doente,dente,medico,data,nota,qty}){
+async function registarColocacao({v,k,lote,validade,gtin,doente,dente,medico,data,nota,carga,qty}){
   qty=qty||1;
+  nota=[carga==='Sim'?'Carga imediata':carga==='Não'?'Sem carga imediata':'',nota].filter(Boolean).join(' · ');
   const fr=await varFresca(v.id);if(!fr)return{erro:'Erro a ler o stock. Tente outra vez.'};
   const col=colDe(k);
   if((fr[col]||0)<qty)return{erro:`A app tem ${fr[col]||0} unidade(s) desta referência em ${CLIN_LBL[k]}. Se a caixa está aí, registe primeiro a entrada («Chegou») ou aceite a transferência.`};
@@ -1217,7 +1259,7 @@ async function rastreioCarregar(){
   h+=rows.map(c=>{const v=c.variante_id!=null?VARIDX[c.variante_id]:null;const p=v?PRODUTOS.find(x=>x.id===v.produto_id):null;
     return `<div class="rrow"><div class="rt"><span class="d">Doente ${esc(c.doente_smd)}</span>${c.dente?`<span class="badge brand">dente ${esc(c.dente)}</span>`:''}<span class="dt">${fmtPT(c.data)}</span></div>
       <div class="rm">${esc(p?p.nome:'')} · <span class="c">${esc(c.ref||'')}</span>${c.lote?` · lote <span class="c">${esc(c.lote)}</span>`:''}${c.validade?' · val. '+fmtPT(c.validade):''}<br>${esc(c.clinica||'')}${c.medico?' · '+esc(c.medico):''}${c.obs?' · <i>'+esc(c.obs)+'</i>':''}</div>
-      <button class="rx" onclick="anularColocacao(${c.id})">Anular (foi engano)</button></div>`;}).join('');
+      <div class="rbtns"><button class="rpp" data-d="${esc(c.doente_smd)}" onclick="passaporte(this.dataset.d)">🪪 Passaporte</button><button class="rx" onclick="anularColocacao(${c.id})">Anular (foi engano)</button></div></div>`;}).join('');
   el.innerHTML=h;
 }
 window.anularColocacao=async function(id){
@@ -1232,6 +1274,60 @@ window.anularColocacao=async function(id){
     if(m&&(m.qty||1)>1)await sb.from('imp_movimentos').update({qty:m.qty-1}).eq('id',m.id);else if(m)await sb.from('imp_movimentos').delete().eq('id',m.id);}
   toast('Colocação anulada ✓');await loadStock();rastreioCarregar();
 };
+
+// ---------- Passaporte de implantes ----------
+// O nome do doente só serve para o documento: não fica gravado na app.
+let PP=null;
+const CARGA_RE=/^(carga imediata|sem carga imediata)(\s*·\s*)?/i;
+function cargaDe(obs){const m=(obs||'').match(CARGA_RE);return m?(m[1].toLowerCase()==='carga imediata'?'Sim':'Não'):'';}
+function obsSemCarga(obs){return (obs||'').replace(CARGA_RE,'').trim();}
+window.passaporte=async function(smd){
+  const{data,error}=await sb.from('imp_colocacoes').select('*').eq('doente_smd',smd).order('data',{ascending:true}).order('criado_em',{ascending:true});
+  if(error||!data||!data.length){toast('Não foi possível ler as colocações');return;}
+  PP={smd,rows:data};
+  openSheet(`<h2 class="serif">Passaporte de implantes</h2>
+    <div class="ssub">Doente ${esc(smd)} · ${data.length} implante(s) registado(s)</div>
+    <div class="field"><label>Nome do doente (só para o documento, não fica gravado)</label><input id="ppNome" autocomplete="off" placeholder="Pode deixar em branco e escrever à mão"></div>
+    <div style="font-size:12px;color:var(--muted);margin:4px 0 2px">Implantes a incluir</div>
+    ${data.map((c,i)=>{const v=c.variante_id!=null?VARIDX[c.variante_id]:null;const cg=cargaDe(c.obs);
+      return `<label class="ppsel"><input type="checkbox" id="ppc${i}" checked><span><b>${fmtPT(c.data)}${c.dente?' · dente '+esc(c.dente):''}</b><br>${esc(c.ref||'')}${v&&v.marca?' · '+esc(v.marca):''}${c.lote?' · lote '+esc(c.lote):''} · ${esc(c.clinica||'')}${cg?' · carga imediata: '+cg:''}</span></label>`;}).join('')}
+    <div id="ppRes"></div>
+    <button class="btn" style="margin-top:12px" onclick="ppGerar()">Ver passaporte</button>`);
+};
+window.ppGerar=function(){
+  const rows=PP.rows.filter((c,i)=>{const x=$('ppc'+i);return x&&x.checked;});
+  if(!rows.length){msg($('ppRes'),'Escolha pelo menos um implante.','warn');return;}
+  const nome=($('ppNome').value||'').trim();
+  const logo=(document.querySelector('.loginlogo')||{}).src||'';
+  const linhas=rows.map(c=>{const v=c.variante_id!=null?VARIDX[c.variante_id]:null;const p=v?PRODUTOS.find(x=>x.id===v.produto_id):null;
+    const cg=cargaDe(c.obs),ob=obsSemCarga(c.obs);
+    return `<tr><td>${fmtPT(c.data)}<div class="s">${esc(c.clinica||'')}</div></td>
+      <td class="dn">${esc(c.dente||'—')}</td>
+      <td><b>${esc(v&&v.marca?v.marca:'')}</b> ${esc(p?p.nome:'')}<div class="s">Ref. <span class="mono">${esc(c.ref||'')}</span>${v&&v.descricao?' · '+esc(v.descricao):''}</div></td>
+      <td class="mono">${esc(c.lote||'—')}${c.validade?`<div class="s">val. ${fmtPT(c.validade)}</div>`:''}</td>
+      <td>${cg||'—'}</td>
+      <td>${esc(ob)}${c.medico?`<div class="s">${esc(c.medico)}</div>`:''}</td></tr>`;}).join('');
+  closeSheet();
+  let el=$('pp');if(!el){el=document.createElement('div');el.id='pp';document.body.appendChild(el);}
+  el.innerHTML=`<div class="ppbar"><button onclick="ppFechar()">Fechar</button><button class="pri" onclick="window.print()">Imprimir / PDF</button></div>
+  <div class="ppdoc">
+    <div class="pphead">${logo?`<img src="${logo}" alt="Dentalsaúde">`:'<b>Dentalsaúde</b>'}<div class="t"><span>Documento do doente</span><b>Passaporte de Implantes</b></div></div>
+    <div class="ppdoente">
+      <div><div class="k">Nome</div>${nome?`<div class="v">${esc(nome)}</div>`:'<div class="linha"></div>'}</div>
+      <div><div class="k">N.º de processo</div><div class="v">${esc(PP.smd)}</div></div>
+    </div>
+    <table><thead><tr><th style="width:17%">Data / clínica</th><th style="width:8%;text-align:center">Dente</th><th>Implante</th><th style="width:17%">Lote</th><th style="width:9%">Carga imediata</th><th style="width:19%">Observações</th></tr></thead><tbody>${linhas}</tbody></table>
+    <div class="ppnota">Guarde este passaporte e apresente-o sempre que for a uma consulta de medicina dentária ou fizer exames médicos (por exemplo, ressonância magnética). Identifica os implantes colocados e permite rastrear o fabricante e o lote. A numeração dos dentes segue a notação FDI.</div>
+    <div class="ppass"><div>Data de emissão: ${fmtPT(todayISO())}</div><div>O médico dentista</div></div>
+    <div class="ppfoot">
+      <div><b>Dentalsaúde Paredes</b><br>Av. S. Tomé, nº 527, Bitarães<br>4580-297 Paredes<br>255 782 150 · 962 079 328</div>
+      <div><b>Dentalsaúde Póvoa de Lanhoso</b><br>R. Neuves Maisons, nº 217 r/c<br>4830-550 Póvoa de Lanhoso<br>253 635 034 · 911 814 628</div>
+      <div class="w">www.dentalsaude.pt</div>
+    </div>
+  </div>`;
+  el.classList.remove('hidden');el.scrollTop=0;
+};
+window.ppFechar=function(){const el=$('pp');el.classList.add('hidden');el.innerHTML='';};
 
 // ---------- navegação ----------
 window.nav=function(v){
@@ -1383,6 +1479,7 @@ window.openSaida=function(){
         <div class="field"><label>Dente / posição</label><input id="sDente" inputmode="numeric" placeholder="Ex.: 36"></div></div>
       <div class="row2"><div class="field"><label>Médico</label><input id="sMedico" list="sMeds" value="${esc(JSON.parse(localStorage.getItem('imp_medicos')||'[]')[0]||'')}"><datalist id="sMeds">${JSON.parse(localStorage.getItem('imp_medicos')||'[]').map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
         <div class="field" id="sLoteF"><label>Lote</label><select id="sLote"><option value="">Sem lote / não sei</option></select></div></div>
+      <div class="field"><label>Carga imediata?</label><select id="sCarga"><option value="">—</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div>
     </div>
     <div class="field"><label>Nota (opcional)</label><input id="sObs" placeholder="Observação"></div>
     <div id="sResult"></div>
@@ -1460,10 +1557,10 @@ window.saidaManual=async function(){
     const doente=($('sDoente').value||'').trim();
     if(!doente){msg($('sResult'),'Para uma colocação, escreva o ID do doente (SMD).','warn');$('sDoente').focus();return;}
     const lote=$('sLote').value||null;const k=col==='qtd_paredes'?'paredes':'povoa';
-    const r=await registarColocacao({v,k,lote,validade:lote?validadeDoLote(v.id,lote):null,gtin:gtinsDe(v)[0]||null,doente,dente:($('sDente').value||'').trim(),medico:($('sMedico').value||'').trim(),data,nota:obs,qty});
+    const r=await registarColocacao({v,k,lote,validade:lote?validadeDoLote(v.id,lote):null,gtin:gtinsDe(v)[0]||null,doente,dente:($('sDente').value||'').trim(),medico:($('sMedico').value||'').trim(),data,nota:obs,carga:$('sCarga').value,qty});
     if(r.erro){msg($('sResult'),r.erro,'warn');return;}
     msg($('sResult'),`Colocação registada ✓ (${v.ref}${lote?' · lote '+lote:''} · doente ${doente})`,'ok');
-    SAIDA_VID=null;$('sSel').innerHTML='';$('sQty').value='1';$('sObs').value='';$('sDoente').value='';$('sDente').value='';saidaCampos();
+    SAIDA_VID=null;$('sSel').innerHTML='';$('sQty').value='1';$('sObs').value='';$('sDoente').value='';$('sDente').value='';$('sCarga').value='';saidaCampos();
     return;
   }
   const novaClin=(v[col]||0)-qty;
