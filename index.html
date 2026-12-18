@@ -900,6 +900,7 @@ function lotesHTML(v){
   return `<div class="lotes">${Object.values(g).map(x=>{const vs=valStatus(x.validade);return `<div class="l">Lote <span class="c">${esc(x.lote)}</span>${x.validade?`<span class="badge ${vs?vs.kind:'ok'}" style="padding:1px 7px">val. ${fmtPT(x.validade)}</span>`:''}<span class="q">P ${x.paredes} · L ${x.povoa}</span></div>`;}).join('')}${sl?`<div class="l">Sem lote registado<span class="q">${sl} un.</span></div>`:''}</div>`;
 }
 // ---- interpretar o código GS1: (01) produto, (10) lote, (17) validade, (11) fabrico
+function gtinsDe(v){return String(v&&v.gtin||'').split(/[,;\s]+/).filter(Boolean);}
 function gs1Data(x){if(!x||!/^\d{6}$/.test(x))return null;const a=2000+ +x.slice(0,2),m=+x.slice(2,4);let d=+x.slice(4,6);if(!d)d=new Date(a,m,0).getDate();return `${a}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
 function parseGS1(t){
   t=(t||'').trim();const o={raw:t};
@@ -983,7 +984,7 @@ window.lerCaixa=function(modo){
 function caixaLida(txt,modo){
   const g=parseGS1(txt);
   if(!g.gtin&&!g.lote){toast('Código não reconhecido');return;}
-  const v=g.gtin?Object.values(VARIDX).find(x=>x.gtin===g.gtin):null;
+  const v=g.gtin?Object.values(VARIDX).find(x=>gtinsDe(x).includes(g.gtin)):null;
   if(!v){associarCodigo(g,modo);return;}
   openCaixa(g,v.id,modo);
 }
@@ -997,19 +998,66 @@ function associarCodigo(g,modo){
       <div class="cxlot">${g.lote?`<span>Lote <b>${esc(g.lote)}</b></span>`:''}${g.validade?`<span>Validade <b>${fmtPT(g.validade)}</b></span>`:''}</div></div>
     <div class="field"><label>Referência (a que está na caixa, ex.: UF4010)</label><input id="acBusca" placeholder="Procurar referência ou produto…" oninput="acLista()" autocomplete="off"></div>
     <div id="acLista" style="max-height:38vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px"></div>
+    <button class="btn sec" style="margin-top:12px" onclick="acNovoArtigo()">＋ Não existe: criar artigo novo</button>
   `);
   acLista();setTimeout(()=>{const i=$('acBusca');if(i)i.focus();},250);
 }
 window.acLista=function(){
-  const q=semAcento($('acBusca').value).replace(/\s+/g,'');
-  const res=[];PRODUTOS.forEach(p=>p.variantes.forEach(v=>{if(v.gtin)return;const t=semAcento(p.nome+' '+(v.marca||'')+' '+v.ref).replace(/\s+/g,'');if(!q||t.includes(q))res.push({p,v});}));
-  $('acLista').innerHTML=res.length?res.slice(0,40).map(({p,v})=>`<div onclick="acEscolher(${v.id})" style="display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);cursor:pointer"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(v.ref)} <span class="vb" style="padding:1px 6px">${esc(v.marca||'—')}</span></div><div style="font-size:12px;color:var(--muted)">${esc(p.nome)}${v.descricao?' · '+esc(v.descricao):''}</div></div></div>`).join(''):'<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px">Sem resultados. Se a referência não existe, crie primeiro o produto.</div>';
+  const so=x=>semAcento(x).replace(/[^a-z0-9]/g,'');
+  const q=so($('acBusca').value);
+  const res=[];PRODUTOS.forEach(p=>p.variantes.forEach(v=>{const t=so(p.nome+' '+(v.marca||'')+' '+v.ref+' '+(v.descricao||''));if(!q||t.includes(q))res.push({p,v});}));
+  res.sort((a,b)=>(a.v.gtin?1:0)-(b.v.gtin?1:0));
+  $('acLista').innerHTML=res.length?res.slice(0,40).map(({p,v})=>`<div onclick="acEscolher(${v.id})" style="display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);cursor:pointer"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(v.ref)} <span class="vb" style="padding:1px 6px">${esc(v.marca||'—')}</span></div><div style="font-size:12px;color:var(--muted)">${esc(p.nome)}${v.descricao?' · '+esc(v.descricao):''}${v.gtin?' · <span style="color:var(--amber)">já tem outro código</span>':''}</div></div></div>`).join(''):'<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px">Sem resultados. Se não existe, use «Criar artigo novo» aqui em baixo.</div>';
 };
+// criar o artigo a partir da caixa lida (fica com o código da caixa) e seguir para «Chegou»
+window.acNovoArtigo=function(){
+  const g=CX.parsed;const txt=(($('acBusca')&&$('acBusca').value)||'').trim();
+  const refSug=txt.toUpperCase().replace(/\s+/g,'');
+  const marcaSug=(g.gtin||'').startsWith('08800049')?'DIO':(localStorage.getItem('imp_marca')||'');
+  openSheet(`
+    <h2 class="serif">Artigo novo</h2>
+    <div class="ssub">Fica já com o código desta caixa. Copie da etiqueta a referência (REF) e a medida.</div>
+    <div class="cxhead"><div class="m">Código do produto</div><div class="n" style="font-family:ui-monospace,monospace">${esc(g.gtin||'—')}</div>
+      <div class="cxlot">${g.lote?`<span>Lote <b>${esc(g.lote)}</b></span>`:''}${g.validade?`<span>Validade <b>${fmtPT(g.validade)}</b></span>`:''}</div></div>
+    <div class="row2">
+      <div class="field"><label>Referência (REF)</label><input id="naRef" value="${esc(refSug)}" placeholder="Ex.: UF4508" autocapitalize="characters"></div>
+      <div class="field"><label>Marca</label><input id="naMarca" value="${esc(marcaSug)}" placeholder="DIO, IPD…"></div>
+    </div>
+    <div class="field"><label>Nome do artigo (igual a um que já existe junta-o a esse)</label><input id="naNome" list="naNomes" value="${esc(txt)}" placeholder="Ex.: UF(II)4508"><datalist id="naNomes">${PRODUTOS.map(p=>`<option value="${esc(p.nome)}">`).join('')}</datalist></div>
+    <div class="row2">
+      <div class="field"><label>Categoria</label><select id="naCat">${CATEGORIAS.map(c=>`<option ${catKey(c)==='implante'?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="field"><label>Medida / descrição</label><input id="naDesc" placeholder="Ex.: Ø4.5×8mm"></div>
+    </div>
+    <div id="naRes"></div>
+    <button class="btn" onclick="acCriarArtigo()">Criar e continuar</button>
+    <button class="btn sec" style="margin-top:8px" onclick="associarCodigo(CX.parsed,CX.modoPedido)">Voltar</button>
+  `);
+};
+window.acCriarArtigo=async function(){
+  const g=CX.parsed;
+  const ref=($('naRef').value||'').trim().toUpperCase().replace(/\s+/g,''),marca=($('naMarca').value||'').trim(),nome=($('naNome').value||'').trim()||ref,cat=$('naCat').value,desc=($('naDesc').value||'').trim();
+  if(!ref){msg($('naRes'),'Escreva a referência (REF) da etiqueta.','warn');return;}
+  const ja=Object.values(VARIDX).find(v=>(v.ref||'').replace(/\s+/g,'').toLowerCase()===ref.toLowerCase());
+  if(ja){msg($('naRes'),`A ${ja.ref} já existe. Volte atrás e escolha-a na lista.`,'warn');return;}
+  let prod=PRODUTOS.find(p=>p.nome.toLowerCase()===nome.toLowerCase());let prodId=prod?prod.id:null;
+  if(!prodId){const{data:np,error}=await sb.from('imp_produtos').insert({nome,categoria:cat}).select().single();
+    if(error){msg($('naRes'),'Erro ao criar: '+error.message,'err');return;}prodId=np.id;}
+  const{data:nv,error:e2}=await sb.from('imp_variantes').insert({produto_id:prodId,ref,marca,descricao:desc||null,gtin:g.gtin||null,qtd_paredes:0,qtd_povoa:0,quantidade:0}).select().single();
+  if(e2){msg($('naRes'),'Erro ao criar: '+e2.message,'err');return;}
+  if(marca)localStorage.setItem('imp_marca',marca);
+  toast(`Artigo ${ref} criado ✓`);
+  await loadStock();
+  openCaixa(g,nv.id,'entrada');
+};
+window.associarCodigo=(g,m)=>associarCodigo(g,m);
 window.acEscolher=async function(vid){
   const g=CX.parsed,v=VARIDX[vid];if(!v)return;
-  const{error}=await sb.from('imp_variantes').update({gtin:g.gtin}).eq('id',vid);
-  if(error){toast('Não foi possível guardar (este código já está noutra referência?)');return;}
-  v.gtin=g.gtin;toast(`Código associado a ${v.ref} ✓`);
+  const atuais=gtinsDe(v);
+  if(atuais.length&&!confirm(`A ${v.ref} já tem outro código (${atuais.join(', ')}). Acontece quando o fabricante muda a embalagem. Confirma que esta caixa é mesmo ${v.ref}?`))return;
+  const novo=[...new Set([...atuais,g.gtin])].join(',');
+  const{error}=await sb.from('imp_variantes').update({gtin:novo}).eq('id',vid);
+  if(error){toast('Não foi possível guardar. Tente outra vez.');return;}
+  v.gtin=novo;toast(`Código associado a ${v.ref} ✓`);
   openCaixa(g,vid,CX.modoPedido);
 };
 // ---- sem código legível: escrever referência, lote e validade
@@ -1030,7 +1078,7 @@ window.amSeguir=function(){
   const v=Object.values(VARIDX).find(x=>(x.ref||'').replace(/\s+/g,'').toLowerCase()===ref.toLowerCase());
   if(!v){msg($('amRes'),'Referência não encontrada. Se é nova, crie primeiro o produto.','warn');return;}
   if(!lote){msg($('amRes'),'Escreva o lote.','warn');return;}
-  openCaixa({gtin:v.gtin||null,lote,validade:$('amVal').value||null,raw:''},v.id,CX.modoPedido);
+  openCaixa({gtin:gtinsDe(v)[0]||null,lote,validade:$('amVal').value||null,raw:''},v.id,CX.modoPedido);
 };
 // ---- ecrã da caixa lida
 function openCaixa(g,vid,modo){
@@ -1140,7 +1188,7 @@ async function registarColocacao({v,k,lote,validade,gtin,doente,dente,medico,dat
   localStorage.setItem('imp_clin',k);
   const obs=`Doente ${doente}${dente?' · dente '+dente:''}${medico?' · '+medico:''}${nota?' · '+nota:''}`;
   const{data:mv}=await sb.from('imp_movimentos').insert({variante_id:v.id,ref:v.ref,tipo:'Colocação',qty,data,clinica:CLIN_LBL[k],obs,lote:lote||null}).select('id').single();
-  const linhas=[];for(let i=0;i<qty;i++)linhas.push({movimento_id:mv?mv.id:null,variante_id:v.id,ref:v.ref,gtin:gtin||v.gtin||null,lote:lote||null,validade:validade||validadeDoLote(v.id,lote),doente_smd:doente,dente:dente||null,medico:medico||null,clinica:CLIN_LBL[k],data,obs:nota||null});
+  const linhas=[];for(let i=0;i<qty;i++)linhas.push({movimento_id:mv?mv.id:null,variante_id:v.id,ref:v.ref,gtin:gtin||gtinsDe(v)[0]||null,lote:lote||null,validade:validade||validadeDoLote(v.id,lote),doente_smd:doente,dente:dente||null,medico:medico||null,clinica:CLIN_LBL[k],data,obs:nota||null});
   const{error:ec}=await sb.from('imp_colocacoes').insert(linhas);
   await loadStock();
   if(ec)return{erro:'O stock foi atualizado mas a ligação ao doente não ficou gravada. Avise o Carlos.'};
@@ -1412,7 +1460,7 @@ window.saidaManual=async function(){
     const doente=($('sDoente').value||'').trim();
     if(!doente){msg($('sResult'),'Para uma colocação, escreva o ID do doente (SMD).','warn');$('sDoente').focus();return;}
     const lote=$('sLote').value||null;const k=col==='qtd_paredes'?'paredes':'povoa';
-    const r=await registarColocacao({v,k,lote,validade:lote?validadeDoLote(v.id,lote):null,gtin:v.gtin,doente,dente:($('sDente').value||'').trim(),medico:($('sMedico').value||'').trim(),data,nota:obs,qty});
+    const r=await registarColocacao({v,k,lote,validade:lote?validadeDoLote(v.id,lote):null,gtin:gtinsDe(v)[0]||null,doente,dente:($('sDente').value||'').trim(),medico:($('sMedico').value||'').trim(),data,nota:obs,qty});
     if(r.erro){msg($('sResult'),r.erro,'warn');return;}
     msg($('sResult'),`Colocação registada ✓ (${v.ref}${lote?' · lote '+lote:''} · doente ${doente})`,'ok');
     SAIDA_VID=null;$('sSel').innerHTML='';$('sQty').value='1';$('sObs').value='';$('sDoente').value='';$('sDente').value='';saidaCampos();
