@@ -556,6 +556,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
     <div class="searchwrap"><h2 class="serif" style="font-size:22px;padding:4px 0">Doentes e lotes</h2>
       <div style="font-size:13px;color:var(--muted);margin-top:2px">Procure pelo ID do doente (SMD), pelo lote ou pela referência.</div></div>
     <div class="hfind"><input id="rq" type="search" placeholder="Ex.: 12345 ou 251222P04073" oninput="rastreioBusca()"></div>
+    <div style="padding:0 16px 6px"><button class="btn sec" onclick="colocacaoAntiga()">＋ Colocação antiga (não mexe no stock)</button></div>
     <div class="list" id="rastList"></div>
   </div>
 
@@ -1087,7 +1088,7 @@ window.scanDeFoto=async function(inp){
     $('scanMsg').textContent='Não encontrei o código na foto. Tente mais perto e com boa luz.';
   }catch(e){$('scanMsg').textContent='Não foi possível ler a foto.';}
 };
-window.scanAMao=function(){const modo=CX&&CX.modoPedido||'auto';fecharScanner();caixaAMao(modo);};
+window.scanAMao=function(){const modo=CX&&CX.modoPedido||'auto';fecharScanner();if(modo==='antiga'){const i=$('coRef');if(i)i.focus();return;}caixaAMao(modo);};
 
 // ---- ponto de entrada: ler uma caixa
 window.lerCaixa=function(modo){
@@ -1336,6 +1337,63 @@ async function rastreioCarregar(){
       <div class="rbtns"><button class="rpp" data-d="${esc(c.doente_smd)}" onclick="passaporte(this.dataset.d)">🪪 Passaporte</button><button class="rpp" onclick="editarColocacao(${c.id})">✏️ Editar</button><button class="rpp" data-d="${esc(c.doente_smd)}" onclick="controlos(this.dataset.d)">🩺 Controlo</button><button class="rx" onclick="anularColocacao(${c.id})">Anular (foi engano)</button></div></div>`;}).join('');
   el.innerHTML=h;
 }
+// ---------- Colocação antiga: implantes colocados antes de haver registo por doente ----------
+// Por defeito não mexe no stock (o implante já foi descontado na altura); só cria a ligação ao doente para o passaporte.
+window.colocacaoAntiga=function(smd){
+  const q=($('rq')&&$('rq').value||'').trim();if(!smd&&/^\d+$/.test(q))smd=q;
+  const k=clinGuardada();
+  openSheet(`<h2 class="serif">Colocação antiga</h2>
+    <div class="ssub">Para implantes colocados antes de os registar por doente. Serve para fazer o passaporte.</div>
+    <div class="row2"><div class="field"><label>ID do doente (SMD)</label><input id="coDoente" inputmode="numeric" value="${esc(smd||'')}" placeholder="Ex.: 12345" autocomplete="off"></div>
+      <div class="field"><label>Data da colocação</label><input id="coData" type="date" max="${todayISO()}"></div></div>
+    <div class="field"><label>Clínica</label><select id="coClin"><option value="paredes" ${k==='paredes'?'selected':''}>Paredes</option><option value="povoa" ${k==='povoa'?'selected':''}>Póvoa de Lanhoso</option></select></div>
+    <button class="btn sec" onclick="coLerCaixa()">📷 Ler a caixa ou o autocolante do implante</button>
+    <div class="field" style="margin-top:10px"><label>Referência</label><input id="coRef" list="coRefs" placeholder="Ex.: UF4010" autocomplete="off"><datalist id="coRefs">${Object.values(VARIDX).map(v=>`<option value="${esc(v.ref)}">`).join('')}</datalist></div>
+    <div class="row2"><div class="field"><label>Lote (LOT)</label><input id="coLote" placeholder="Ex.: 251222P04073" autocapitalize="characters"></div>
+      <div class="field"><label>Validade</label><input id="coVal" type="date"></div></div>
+    <div class="row2"><div class="field"><label>Dente / posição</label><input id="coDente" inputmode="numeric" placeholder="Ex.: 36"></div>
+      <div class="field"><label>Carga imediata?</label><select id="coCarga"><option value="">—</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div></div>
+    <div class="field"><label>Observações (opcional)</label><input id="coObs" placeholder="Observação"></div>
+    <label class="ppsel" style="border:0"><input type="checkbox" id="coStock"><span>Descontar 1 unidade do stock agora<br><small style="color:var(--muted)">Só se este implante ainda não saiu do stock na app. Normalmente deixe desligado.</small></span></label>
+    <div id="coRes"></div>
+    <button class="btn" onclick="coGuardar()">Guardar colocação</button>`);
+  setTimeout(()=>{const i=$(smd?'coData':'coDoente');if(i)i.focus();},200);
+};
+window.coLerCaixa=function(){
+  if(typeof openScanner!=='function'){toast('Leitor indisponível');return;}
+  CX={modoPedido:'antiga'};
+  openScanner(txt=>{
+    const g=parseGS1(txt);if(!g.gtin&&!g.lote){toast('Código não reconhecido');return;}
+    const v=g.gtin?Object.values(VARIDX).find(x=>gtinsDe(x).includes(g.gtin)):null;
+    if(v)$('coRef').value=v.ref;else if(g.gtin)msg($('coRes'),'Este código de caixa ainda não está associado a nenhuma referência: escreva a referência à mão.','warn');
+    if(g.lote)$('coLote').value=g.lote;if(g.validade)$('coVal').value=g.validade;
+    $('coRef').dataset.gtin=g.gtin||'';
+  },'Ler o implante colocado');
+};
+window.coGuardar=async function(){
+  const doente=($('coDoente').value||'').trim(),data=$('coData').value,k=$('coClin').value;
+  const ref=($('coRef').value||'').trim().replace(/\s+/g,''),lote=($('coLote').value||'').trim().toUpperCase()||null,validade=$('coVal').value||null;
+  const dente=($('coDente').value||'').trim(),carga=$('coCarga').value,nota=($('coObs').value||'').trim(),desc=$('coStock').checked;
+  if(!doente){msg($('coRes'),'Escreva o ID do doente (SMD).','warn');$('coDoente').focus();return;}
+  if(!data){msg($('coRes'),'Indique a data da colocação.','warn');$('coData').focus();return;}
+  if(!ref){msg($('coRes'),'Indique a referência do implante (ou leia a caixa).','warn');return;}
+  const v=Object.values(VARIDX).find(x=>(x.ref||'').replace(/\s+/g,'').toLowerCase()===ref.toLowerCase());
+  const gtin=($('coRef').dataset.gtin)||(v?gtinsDe(v)[0]:null)||null;
+  if(desc){
+    if(!v){msg($('coRes'),'Para descontar do stock, a referência tem de existir na app.','warn');return;}
+    const r=await registarColocacao({v,k,lote,validade,gtin,doente,dente,medico:PP_MEDICO,data,nota,carga,qty:1});
+    if(r.erro){msg($('coRes'),r.erro,'warn');return;}
+  }else{
+    if(!v&&!confirm(`A referência ${ref} não está na app. Gravar mesmo assim?`))return;
+    const obs=[carga==='Sim'?'Carga imediata':carga==='Não'?'Sem carga imediata':'',nota].filter(Boolean).join(' · ')||null;
+    const{error}=await sb.from('imp_colocacoes').insert({movimento_id:null,variante_id:v?v.id:null,ref:v?v.ref:ref,gtin,lote,validade,doente_smd:doente,dente:dente||null,medico:PP_MEDICO,clinica:CLIN_LBL[k],data,obs});
+    if(error){msg($('coRes'),'Não foi possível gravar.','err');return;}
+  }
+  localStorage.setItem('imp_clin',k);
+  $('sheet').innerHTML='<div class="grab"></div>'+`<div class="msg show ok" style="font-size:15px">✓ Colocação de ${fmtPT(data)} registada no doente ${esc(doente)}${desc?' (descontada do stock)':' (stock sem alterações)'}</div>
+    <div class="btnrow"><button class="btn sec" onclick="colocacaoAntiga('${escJ(doente)}')">Registar outra</button><button class="btn" onclick="passaporte('${escJ(doente)}')">🪪 Passaporte</button></div>`;
+  if(!$('view-rastreio').classList.contains('hidden'))rastreioCarregar();
+};
 window.editarColocacao=async function(id,voltarPP){
   const{data:c}=await sb.from('imp_colocacoes').select('*').eq('id',id).single();if(!c){toast('Não encontrei a colocação');return;}
   const cg=cargaDe(c.obs),ob=obsSemCarga(c.obs);
@@ -1392,6 +1450,9 @@ window.ctlApagar=async function(id,smd,voltarPP){
 };
 window.anularColocacao=async function(id){
   const{data:c}=await sb.from('imp_colocacoes').select('*').eq('id',id).single();if(!c)return;
+  // colocação antiga (sem movimento no histórico): não foi descontada pela app, por isso só se apaga o registo
+  if(!c.movimento_id){if(!confirm(`Apagar o registo da colocação de ${c.ref} no doente ${c.doente_smd}? O stock não muda.`))return;
+    await sb.from('imp_colocacoes').delete().eq('id',id);toast('Registo apagado ✓');rastreioCarregar();return;}
   if(!confirm(`Anular a colocação de ${c.ref} no doente ${c.doente_smd}? O implante volta ao stock de ${c.clinica}.`))return;
   const k=semAcento(c.clinica).startsWith('paredes')?'paredes':'povoa';
   const fr=c.variante_id?await varFresca(c.variante_id):null;
@@ -1418,6 +1479,8 @@ async function ppLogoClaro(){
   x.putImageData(d,0,0);PP_LOGO_CLARO=c.toDataURL('image/png');
 }
 const PP_MEDICO='Dr. Carlos Silva';
+// medida do implante; se na ficha estiver a própria referência (ou nada), mostra —
+function ppMedida(v){const d=(v&&v.descricao||'').trim(),n=x=>String(x||'').replace(/[^a-z0-9]/gi,'').toLowerCase();return !d||n(d)===n(v.ref)?'—':d;}
 let PP=null,PPIMG={vinheta:null,assinatura:null,ok:null};
 const CARGA_RE=/^(carga imediata|sem carga imediata)(\s*·\s*)?/i;
 function cargaDe(obs){const m=(obs||'').match(CARGA_RE);return m?(m[1].toLowerCase()==='carga imediata'?'Sim':'Não'):'';}
@@ -1618,7 +1681,7 @@ window.ppGerar=function(){
       <div class="odo">${ppOdo(c.dente)}</div>
       <div class="box"><div class="grid2">
         <div><div class="k">Referência</div><div class="v mono">${esc(c.ref||'—')}</div></div>
-        <div><div class="k">Medida</div><div class="v">${esc(v&&v.descricao?v.descricao:'—')}</div></div>
+        <div><div class="k">Medida</div><div class="v">${esc(ppMedida(v))}</div></div>
         <div><div class="k">Lote</div><div class="v mono">${esc(c.lote||'—')}</div></div>
         <div><div class="k">Validade</div><div class="v">${c.validade?fmtPT(c.validade):'—'}</div></div>
         <div><div class="k">Carga imediata</div><div class="v">${cg==='Sim'?'<span class="sim">Sim</span>':cg||'—'}</div></div>
