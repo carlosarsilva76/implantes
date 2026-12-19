@@ -397,16 +397,16 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .pg .mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
 /* capa e contracapa */
 .pg.capa,.pg.contra{background:linear-gradient(160deg,#1d3d6b 0%,#111a2e 70%);color:#fff;align-items:center;text-align:center;padding:30px 24px}
-.pg.capa .selo{background:#fff;border-radius:14px;padding:12px 16px;margin-top:26px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.pg.capa .selo img{width:150px;height:auto;display:block}
+.pg.capa .selo{margin-top:30px}
+.pg.capa .selo img{width:170px;height:auto;display:block}
 .pg.capa .ic{margin:30px 0 14px}
 .pg.capa .t1{font-size:24px;font-weight:800;letter-spacing:5px}
 .pg.capa .t2{font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:#8fd3ea;margin-top:6px}
 .pg.capa .fio{width:46px;height:2px;background:#2F9CBA;margin:16px auto}
 .pg.capa .doe{font-size:12px;color:#dbe6f3;margin-top:2px}
 .pg.capa .rod,.pg.contra .rod{margin-top:auto;font-size:8.5px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.7)}
-.pg.contra .selo{background:#fff;border-radius:12px;padding:9px 13px;margin:6px 0 22px}
-.pg.contra .selo img{width:120px;height:auto;display:block}
+.pg.contra .selo{margin:10px 0 24px}
+.pg.contra .selo img{width:140px;height:auto;display:block}
 .pg.contra .cl{width:100%;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:11px 12px;margin-bottom:10px;text-align:left;font-size:10px;line-height:1.55;color:#dbe6f3}
 .pg.contra .cl b{display:block;color:#fff;font-size:11.5px;margin-bottom:2px}
 .pg.contra .www{font-size:12px;font-weight:700;color:#8fd3ea;letter-spacing:.5px;margin-top:6px}
@@ -423,11 +423,11 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .pg .sim{display:inline-block;padding:1px 8px;border-radius:9px;background:#e3f4f8;color:#1c6f86;font-weight:800;font-size:11.5px}
 /* assinatura */
 .pg .assin{flex:1;margin:4px 0 22px;border:1px solid #dde3ea;border-radius:10px;position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:12px}
-.pg .assin .ass{position:absolute;left:12px;right:12px;bottom:58px;height:90px;display:flex;align-items:flex-end;justify-content:center}
-.pg .assin .ass img{max-height:90px;max-width:100%}
-.pg .assin .vin{display:flex;justify-content:flex-end;align-items:flex-end;min-height:0}
-.pg .assin .vin img{max-width:62%;max-height:110px;position:absolute;right:12px;top:12px;opacity:.95}
-.pg .assin .vinvazio{position:absolute;right:12px;top:12px;width:46%;height:74px;border:1px dashed #b9c4d0;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#9aa7b5}
+.pg .assin .vin{position:absolute;left:12px;right:12px;bottom:calc(var(--linha,62px) + 18px);display:flex;justify-content:center;align-items:flex-end;z-index:1}
+.pg .assin .vin img{max-width:48%;max-height:72px;display:block}
+.pg .assin .ass{position:absolute;left:12px;right:12px;bottom:calc(var(--linha,62px) + 20px);height:100px;display:flex;align-items:center;justify-content:center;z-index:2}
+.pg .assin .ass img{max-height:100px;max-width:90%}
+.pg .assin .vinvazio{width:46%;height:60px;border:1px dashed #b9c4d0;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:#9aa7b5}
 .pg .assin .lin{border-top:1px solid #6b7886;padding-top:4px;font-size:8.5px;color:#5d6b7a;text-align:center;letter-spacing:.5px}
 .ppsel{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
 .ppsel input{width:20px;height:20px;margin-top:1px;flex:none}
@@ -1317,6 +1317,18 @@ window.anularColocacao=async function(id){
 // ---------- Passaporte de implantes (caderneta A6) ----------
 // O nome do doente só serve para o documento: não fica gravado na app.
 // A assinatura e a vinheta ficam na tabela privada imp_config (só utilizadores com sessão), nunca no GitHub.
+let PP_LOGO_CLARO=null;
+async function ppLogoClaro(){
+  if(PP_LOGO_CLARO)return;const src=(document.querySelector('.loginlogo')||{}).src;if(!src)return;
+  const img=new Image();await new Promise(ok=>{img.onload=ok;img.onerror=ok;img.src=src;});if(!img.naturalWidth)return;
+  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.drawImage(img,0,0);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+  for(let i=0;i<p.length;i+=4){const mx=Math.max(p[i],p[i+1],p[i+2]),mn=Math.min(p[i],p[i+1],p[i+2]);
+    if(mx-mn<40){p[i]=p[i+1]=p[i+2]=255;} // cinzento → branco
+    else{p[i]=Math.min(255,p[i]+40);p[i+1]=Math.min(255,p[i+1]+30);p[i+2]=Math.min(255,p[i+2]+15);} } // azul um pouco mais claro
+  x.putImageData(d,0,0);PP_LOGO_CLARO=c.toDataURL('image/png');
+}
+const PP_MEDICO='Dr. Carlos Silva';
 let PP=null,PPIMG={vinheta:null,assinatura:null,ok:null};
 const CARGA_RE=/^(carga imediata|sem carga imediata)(\s*·\s*)?/i;
 function cargaDe(obs){const m=(obs||'').match(CARGA_RE);return m?(m[1].toLowerCase()==='carga imediata'?'Sim':'Não'):'';}
@@ -1326,6 +1338,7 @@ async function ppLerImagens(){
   if(error){PPIMG.ok=false;return;}
   PPIMG.ok=true;PPIMG.vinheta=null;PPIMG.assinatura=null;
   (data||[]).forEach(r=>{PPIMG[r.chave]=r.valor||null;});
+  if(PPIMG.vinheta)PPIMG.vinheta=await ppVinhetaSemSelo(PPIMG.vinheta);
 }
 function ppImgLinha(ch,tit,sub){
   const v=PPIMG[ch];
@@ -1344,6 +1357,7 @@ window.passaporte=async function(smd){
   if(error||!data||!data.length){toast('Não foi possível ler as colocações');return;}
   PP={smd,rows:data};
   await ppLerImagens();
+  await ppLogoClaro();
   openSheet(`<h2 class="serif">Passaporte de implantes</h2>
     <div class="ssub">Doente ${esc(smd)} · ${data.length} implante(s) registado(s)</div>
     <div class="field"><label>Nome do doente (só para o documento, não fica gravado)</label><input id="ppNome" autocomplete="off" placeholder="Pode deixar em branco e escrever à mão"></div>
@@ -1356,7 +1370,31 @@ window.passaporte=async function(smd){
 };
 // Limpa a fotografia: escala de cinzentos com contraste forte, fundo (claro) transparente, recorta à volta.
 // Usa o canal vermelho para "escuro": apanha o preto e a tinta azul da caneta, e ignora o fundo azul-claro da vinheta.
-function ppLimparImagem(img,cor){
+// Tira o selo holográfico (quadrado escuro e cheio) da vinheta e volta a recortar.
+// Procura manchas grandes, mais ou menos quadradas e muito preenchidas: as barras do código e as letras não o são.
+function ppSemSelo(c){
+  const w=c.width,h=c.height,x=c.getContext('2d'),d=x.getImageData(0,0,w,h),p=d.data;
+  const S=4,gw=Math.ceil(w/S),gh=Math.ceil(h/S),g=new Uint8Array(gw*gh);
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(p[(y*w+xx)*4+3]>128)g[(y/S|0)*gw+(xx/S|0)]=1;
+  const lab=new Int32Array(gw*gh);let n=0,mexeu=false;
+  for(let i=0;i<g.length;i++){if(!g[i]||lab[i])continue;n++;const st=[i];lab[i]=n;let x0=gw,y0=gh,x1=0,y1=0,cnt=0;const cel=[];
+    while(st.length){const k=st.pop();cel.push(k);cnt++;const cx=k%gw,cy=k/gw|0;if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=gw||ny>=gh)continue;const j=ny*gw+nx;if(g[j]&&!lab[j]){lab[j]=n;st.push(j);}}}
+    const bw=x1-x0+1,bh=y1-y0+1,ar=bw/bh,fill=cnt/(bw*bh);
+    if(bw>gw*0.08&&bh>gh*0.12&&ar>0.6&&ar<1.7&&fill>0.5){mexeu=true;
+      for(let yy=y0*S;yy<Math.min(h,(y1+1)*S);yy++)for(let xx=x0*S;xx<Math.min(w,(x1+1)*S);xx++)p[(yy*w+xx)*4+3]=0;}}
+  if(!mexeu)return c;
+  x.putImageData(d,0,0);
+  let a0=w,b0=h,a1=0,b1=0;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(p[(y*w+xx)*4+3]>128){if(xx<a0)a0=xx;if(xx>a1)a1=xx;if(y<b0)b0=y;if(y>b1)b1=y;}
+  if(a1<=a0)return c;const m=8;a0=Math.max(0,a0-m);b0=Math.max(0,b0-m);a1=Math.min(w-1,a1+m);b1=Math.min(h-1,b1+m);
+  const o=document.createElement('canvas');o.width=a1-a0+1;o.height=b1-b0+1;o.getContext('2d').drawImage(c,a0,b0,o.width,o.height,0,0,o.width,o.height);return o;
+}
+async function ppVinhetaSemSelo(url){
+  try{const img=new Image();await new Promise((ok,ko)=>{img.onload=ok;img.onerror=ko;img.src=url;});
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);
+    const r=ppSemSelo(c);return r===c?url:r.toDataURL('image/png');}catch(e){return url;}
+}
+function ppLimparImagem(img,cor,semSelo){
   const MAX=1100;let w=img.naturalWidth,h=img.naturalHeight;const k=Math.min(1,MAX/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
   const d=x.getImageData(0,0,w,h),p=d.data;
@@ -1372,14 +1410,15 @@ function ppLimparImagem(img,cor){
   x.putImageData(d,0,0);
   if(x1<=x0||y1<=y0)return null;
   const m=8;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w-1,x1+m);y1=Math.min(h-1,y1+m);
-  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  let o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);
+  if(semSelo)o=ppSemSelo(o);
   return o.toDataURL('image/png');
 }
 window.ppCarregarImg=function(ch,inp){
   const f=inp.files&&inp.files[0];if(!f)return;
   const r=new FileReader();
   r.onload=()=>{const img=new Image();img.onload=async()=>{
-    const url=ppLimparImagem(img,ch==='assinatura'?[24,40,96]:[17,17,17]);
+    const url=ppLimparImagem(img,ch==='assinatura'?[24,40,96]:[17,17,17],ch==='vinheta');
     if(!url){msg($('ppRes'),'Não consegui encontrar a imagem na foto. Tente com mais luz e o papel a ocupar a foto.','warn');return;}
     const{data:ex}=await sb.from('imp_config').select('chave').eq('chave',ch);
     const q=ex&&ex.length?sb.from('imp_config').update({valor:url,atualizado_em:new Date().toISOString()}).eq('chave',ch):sb.from('imp_config').insert({chave:ch,valor:url});
@@ -1398,7 +1437,20 @@ function ppOdo(dente){
   const larg=12+16*W+G;
   return `<svg viewBox="0 0 ${larg} 46" xmlns="http://www.w3.org/2000/svg">${sup.map((n,i)=>cel(n,i,4)).join('')}<line x1="${larg/2}" y1="2" x2="${larg/2}" y2="44" stroke="#b9c4d0" stroke-width=".8"/><line x1="4" y1="23" x2="${larg-4}" y2="23" stroke="#b9c4d0" stroke-width=".8"/>${inf.map((n,i)=>cel(n,i,26)).join('')}</svg>`;
 }
-const PP_IMPLANTE_SVG=`<svg width="34" height="56" viewBox="0 0 34 56" xmlns="http://www.w3.org/2000/svg"><path d="M9 2h16l-2 9H11z" fill="#8fd3ea"/><path d="M10 12h14l-1 6H11z" fill="#2F9CBA"/>${[0,1,2,3,4,5].map(i=>`<path d="M${9+i*.6} ${20+i*5.6}h${16-i*1.2}l-1 3.6H${10+i*.6}z" fill="#2F9CBA" opacity="${1-i*.08}"/>`).join('')}<path d="M13 54h8l-2 2h-4z" fill="#2F9CBA"/></svg>`;
+const PP_IMPLANTE_SVG=(()=>{
+  const roscas=[0,1,2,3,4,5,6].map(i=>{const y=60+i*5.4,w=13-i*.9;return `<path d="M${30-w} ${y} L${30+w} ${y-2.2} L${30+w} ${y+.4} L${30-w} ${y+2.6} Z" fill="#bfe9f5" opacity="${.85-i*.06}"/>`;}).join('');
+  return `<svg width="62" height="104" viewBox="0 0 60 100" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="ppCor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e6f2"/></linearGradient>
+  <linearGradient id="ppTit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f7f9b"/><stop offset=".45" stop-color="#4fc0dd"/><stop offset="1" stop-color="#1c6f86"/></linearGradient>
+  <radialGradient id="ppBri" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4fc0dd" stop-opacity=".35"/><stop offset="1" stop-color="#4fc0dd" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="30" cy="54" rx="29" ry="44" fill="url(#ppBri)"/>
+  <path d="M11 22 C10 9 19 4 25 6 C28 7 32 7 35 6 C41 4 50 9 49 22 C48.5 31 45 36 41 38 L19 38 C15 36 11.5 31 11 22 Z" fill="url(#ppCor)"/>
+  <path d="M17 13 C19 9 23 8.5 25 9.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".9"/>
+  <path d="M21 39 H39 L36.5 48 H23.5 Z" fill="#9fdcec"/>
+  <path d="M19 50 H41 L39.5 58 Q30 60 20.5 58 Z" fill="url(#ppTit)"/>
+  <path d="M20.5 58 Q30 60 39.5 58 L33 94 Q30 97 27 94 Z" fill="url(#ppTit)"/>
+  ${roscas}
+</svg>`;})();
 window.ppGerar=function(){
   const rows=PP.rows.filter((c,i)=>{const x=$('ppc'+i);return x&&x.checked;});
   if(!rows.length){msg($('ppRes'),'Escolha pelo menos um implante.','warn');return;}
@@ -1407,7 +1459,8 @@ window.ppGerar=function(){
   const lg=h=>logo?`<img src="${logo}" alt="Dentalsaúde"${h?` style="height:${h}px;width:auto"`:''}>`:'<b>Dentalsaúde</b>';
   const total=rows.length+4;let n=0;const pn=()=>`<div class="pgn">${++n} / ${total}</div>`;
   const topo=t=>`<div class="ptop">${lg()}<span>${t}</span></div>`;
-  const capa=`<div class="pg capa"><div class="selo">${lg()}</div><div class="ic">${PP_IMPLANTE_SVG}</div>
+  const lgC=()=>PP_LOGO_CLARO?`<img src="${PP_LOGO_CLARO}" alt="Dentalsaúde">`:lg();
+  const capa=`<div class="pg capa"><div class="selo">${lgC()}</div><div class="ic">${PP_IMPLANTE_SVG}</div>
     <div class="t1">PASSAPORTE</div><div class="t2">de implantes dentários</div><div class="fio"></div>
     ${nome?`<div class="doe">${esc(nome)}</div>`:''}<div class="doe" style="opacity:.75">N.º de processo ${esc(PP.smd)}</div>
     <div class="rod">Clínicas Dentárias · Paredes · Póvoa de Lanhoso</div></div>`;
@@ -1437,19 +1490,19 @@ window.ppGerar=function(){
         <div><div class="k">Lote</div><div class="v mono">${esc(c.lote||'—')}</div></div>
         <div><div class="k">Validade</div><div class="v">${c.validade?fmtPT(c.validade):'—'}</div></div>
         <div><div class="k">Carga imediata</div><div class="v">${cg==='Sim'?'<span class="sim">Sim</span>':cg||'—'}</div></div>
-        <div><div class="k">Médico</div><div class="v" style="font-weight:600">${esc(c.medico||'—')}</div></div>
+        <div><div class="k">Médico</div><div class="v" style="font-weight:600">${esc(PP_MEDICO)}</div></div>
       </div>
       <div style="margin-top:9px"><div class="k">Observações</div><div class="txt" style="min-height:26px">${esc(ob)||'&nbsp;'}</div></div></div>
       ${pn()}</div>`;}).join('');
   const assin=`<div class="pg">${topo('Médico dentista')}<h3>Médico dentista responsável</h3>
     <div class="txt">Declaro que os implantes descritos neste passaporte foram colocados por mim nas datas indicadas.</div>
     <div class="assin">
-      ${PPIMG.vinheta?`<img class="vinimg" src="${PPIMG.vinheta}" style="position:absolute;right:12px;top:12px;max-width:62%;max-height:110px">`:'<div class="vinvazio">Vinheta</div>'}
+      <div class="vin">${PPIMG.vinheta?`<img src="${PPIMG.vinheta}" alt="">`:'<div class="vinvazio">Vinheta</div>'}</div>
       <div class="ass">${PPIMG.assinatura?`<img src="${PPIMG.assinatura}" alt="">`:''}</div>
-      <div class="lin">Assinatura e vinheta</div>
+      <div class="lin"><b style="color:#1b2a3a;font-size:10px">${PP_MEDICO}</b><br>Médico dentista · assinatura e vinheta</div>
       <div style="display:flex;justify-content:space-between;font-size:8.5px;color:#5d6b7a;margin-top:10px"><span>Data: ${fmtPT(todayISO())}</span><span>N.º de processo ${esc(PP.smd)}</span></div>
     </div>${pn()}</div>`;
-  const contra=`<div class="pg contra"><div class="selo">${lg()}</div>
+  const contra=`<div class="pg contra"><div class="selo">${lgC()}</div>
     <div class="cl"><b>Dentalsaúde Paredes</b>Av. S. Tomé, nº 527, Bitarães<br>4580-297 Paredes<br>255 782 150 · 962 079 328</div>
     <div class="cl"><b>Dentalsaúde Póvoa de Lanhoso</b>R. Neuves Maisons, nº 217 r/c<br>4830-550 Póvoa de Lanhoso<br>253 635 034 · 911 814 628</div>
     <div class="www">www.dentalsaude.pt</div>
