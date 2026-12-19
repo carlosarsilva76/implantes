@@ -372,15 +372,35 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .rrow .rbtns{display:flex;gap:16px;align-items:center}
 .rrow .rpp{margin-top:8px;font-size:12.5px;color:var(--steel);font-weight:700}
 /* ---- Passaporte de implantes (caderneta A6) ---- */
-#pp{position:fixed;inset:0;z-index:300;background:#dfe5ec;overflow:auto;-webkit-overflow-scrolling:touch}
+#pp{position:fixed;inset:0;z-index:300;background:radial-gradient(ellipse at 50% 40%,#eef2f6 0%,#d5dce5 100%);display:flex;flex-direction:column}
 #pp.hidden{display:none}
+#ppview{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#ppview::-webkit-scrollbar{display:none}
+#ppview .slide{flex:none;width:100%;height:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center}
+#pp .ppnav{display:flex;align-items:center;justify-content:center;gap:18px;padding:6px 0 calc(12px + env(safe-area-inset-bottom));font-size:12.5px;color:#5d6b7a;font-weight:600}
+#pp .ppnav button{width:38px;height:38px;border-radius:50%;border:1px solid #c9d2dd;background:#fff;font-size:18px;color:#173a63;font-weight:700}
+#ppprint{display:none}
+/* aspeto de livro: sombra, espessura das folhas e dobra ao meio */
+.livro{display:flex;position:relative;border-radius:5px;box-shadow:0 16px 34px rgba(17,26,46,.30),0 3px 8px rgba(17,26,46,.18)}
+.livro .pg{margin:0;box-shadow:none;border-radius:0}
+.livro.dois{box-shadow:-3px 2px 0 -1px #f3f5f8,-5px 3px 0 -1px #dfe4ea,3px 2px 0 -1px #f3f5f8,5px 3px 0 -1px #dfe4ea,0 16px 34px rgba(17,26,46,.30),0 3px 8px rgba(17,26,46,.18)}
+.livro.dois .pg:first-child{border-radius:5px 0 0 5px}
+.livro.dois .pg:last-child{border-radius:0 5px 5px 0}
+.livro .dobra{position:absolute;top:0;bottom:0;left:50%;width:56px;margin-left:-28px;pointer-events:none;background:linear-gradient(to right,rgba(17,26,46,0) 0%,rgba(17,26,46,.07) 30%,rgba(17,26,46,.26) 50%,rgba(17,26,46,.07) 70%,rgba(17,26,46,0) 100%)}
+.livro.um .pg{border-radius:3px 6px 6px 3px}
+.livro.um.capa{box-shadow:3px 2px 0 -1px #f3f5f8,5px 3px 0 -1px #dfe4ea,7px 4px 0 -1px #cfd6df,0 16px 34px rgba(17,26,46,.32),0 3px 8px rgba(17,26,46,.18)}
+.livro.um.contra{box-shadow:-3px 2px 0 -1px #f3f5f8,-5px 3px 0 -1px #dfe4ea,-7px 4px 0 -1px #cfd6df,0 16px 34px rgba(17,26,46,.32),0 3px 8px rgba(17,26,46,.18)}
+.livro.um.capa .lombada{position:absolute;left:0;top:0;bottom:0;width:12px;border-radius:3px 0 0 3px;background:linear-gradient(to right,rgba(0,0,0,.35),rgba(255,255,255,.08) 60%,rgba(0,0,0,0))}
+.livro.um.contra .lombada{position:absolute;right:0;top:0;bottom:0;width:12px;border-radius:0 3px 3px 0;background:linear-gradient(to left,rgba(0,0,0,.35),rgba(255,255,255,.08) 60%,rgba(0,0,0,0))}
+.palco{background:radial-gradient(ellipse at 50% 40%,#eef2f6 0%,#d5dce5 100%);padding:26px 30px;display:inline-block}
+.pg .notas{width:100%;border-collapse:collapse;font-size:9px;margin-top:4px}
+.pg .notas th{text-align:left;font-size:7.5px;letter-spacing:1px;text-transform:uppercase;color:#6b7886;border-bottom:1.5px solid #173a63;padding:4px 3px}
+.pg .notas td{border-bottom:1px solid #dde3ea;height:30px}
 #pp .ppbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;justify-content:flex-end;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:rgba(223,229,236,.94);backdrop-filter:blur(6px)}
 #pp .ppbar button{padding:10px 14px;border-radius:11px;font-weight:700;font-size:14px;border:1px solid #c9d2dd;background:#fff;color:#1b2a3a}
 #pp .ppbar button.pri{background:#173a63;color:#fff;border-color:#173a63}
 #pp .ppbar button:disabled{opacity:.55}
 #pp .ppbar .ppst{margin-right:auto;align-self:center;font-size:12px;color:#5d6b7a}
-.ppwrap{margin:8px auto 40px;overflow:hidden}
-.ppbook{width:105mm;transform-origin:0 0}
 .pg{width:105mm;height:148mm;box-sizing:border-box;position:relative;overflow:hidden;background:#fff;margin:0 0 14px;box-shadow:0 3px 18px rgba(17,26,46,.16);border-radius:3px;display:flex;flex-direction:column;padding:22px 22px 16px;color:#1b2a3a;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pg .pgn{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:8px;color:#9aa7b5;letter-spacing:1px}
 .pg .ptop{display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid #173a63;padding-bottom:7px;margin-bottom:14px}
@@ -442,10 +462,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   @page{size:105mm 148mm;margin:0}
   html,body{background:#fff!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important}
   body>*:not(#pp){display:none!important}
-  #pp{position:static;overflow:visible;background:#fff}
-  #pp .ppbar{display:none}
-  .ppwrap{margin:0!important;width:auto!important;height:auto!important;overflow:visible!important}
-  .ppbook{transform:none!important}
+  #pp{position:static;display:block;background:#fff}
+  #pp .ppbar,#pp .ppnav,#ppview{display:none!important}
+  #ppprint{display:block}
   .pg{margin:0;box-shadow:none;border-radius:0;page-break-after:always;break-after:page}
 }
 </style>
@@ -1457,7 +1476,8 @@ window.ppGerar=function(){
   const nome=($('ppNome').value||'').trim();
   const logo=(document.querySelector('.loginlogo')||{}).src||'';
   const lg=h=>logo?`<img src="${logo}" alt="Dentalsaúde"${h?` style="height:${h}px;width:auto"`:''}>`:'<b>Dentalsaúde</b>';
-  const total=rows.length+4;let n=0;const pn=()=>`<div class="pgn">${++n} / ${total}</div>`;
+  const interiores=rows.length+2,comNotas=interiores%2===1;
+  const total=interiores+(comNotas?1:0)+2;let n=0;const pn=()=>`<div class="pgn">${++n} / ${total}</div>`;
   const topo=t=>`<div class="ptop">${lg()}<span>${t}</span></div>`;
   const lgC=()=>PP_LOGO_CLARO?`<img src="${PP_LOGO_CLARO}" alt="Dentalsaúde">`:lg();
   const capa=`<div class="pg capa"><div class="selo">${lgC()}</div><div class="ic">${PP_IMPLANTE_SVG}</div>
@@ -1493,7 +1513,7 @@ window.ppGerar=function(){
         <div><div class="k">Médico</div><div class="v" style="font-weight:600">${esc(PP_MEDICO)}</div></div>
       </div>
       <div style="margin-top:9px"><div class="k">Observações</div><div class="txt" style="min-height:26px">${esc(ob)||'&nbsp;'}</div></div></div>
-      ${pn()}</div>`;}).join('');
+      ${pn()}</div>`;});
   const assin=`<div class="pg">${topo('Médico dentista')}<h3>Médico dentista responsável</h3>
     <div class="txt">Declaro que os implantes descritos neste passaporte foram colocados por mim nas datas indicadas.</div>
     <div class="assin">
@@ -1507,39 +1527,69 @@ window.ppGerar=function(){
     <div class="cl"><b>Dentalsaúde Póvoa de Lanhoso</b>R. Neuves Maisons, nº 217 r/c<br>4830-550 Póvoa de Lanhoso<br>253 635 034 · 911 814 628</div>
     <div class="www">www.dentalsaude.pt</div>
     <div class="rod">Em caso de urgência, contacte a sua clínica</div></div>`;
+  const notas=comNotas?`<div class="pg">${topo('Notas')}<h3>Consultas de controlo</h3>
+    <table class="notas"><thead><tr><th style="width:24%">Data</th><th>Observações</th><th style="width:22%">Rubrica</th></tr></thead><tbody>${'<tr><td></td><td></td><td></td></tr>'.repeat(10)}</tbody></table>${pn()}</div>`:'';
+  // páginas pela ordem do livro e agrupadas como um livro aberto: capa sozinha, pares de páginas, contracapa sozinha
+  const meio=[titular,...rows.map((c,i)=>impl[i]),assin].concat(comNotas?[notas]:[]);
+  const pares=[];for(let i=0;i<meio.length;i+=2)pares.push([meio[i],meio[i+1]]);
+  PP.paginas=[capa,...meio,contra];
+  PP.livro=[{tipo:'capa',pgs:[capa]},...pares.map(x=>({tipo:'dois',pgs:x})),{tipo:'contra',pgs:[contra]}];
   closeSheet();
   let el=$('pp');if(!el){el=document.createElement('div');el.id='pp';document.body.appendChild(el);}
   el.innerHTML=`<div class="ppbar"><span class="ppst" id="ppSt"></span><button onclick="ppFechar()">Fechar</button><button onclick="window.print()">Imprimir</button><button class="pri" id="ppShare" onclick="ppPartilhar()" disabled>Partilhar</button></div>
-  <div class="ppwrap"><div class="ppbook">${capa}${titular}${impl}${assin}${contra}</div></div>`;
-  el.classList.remove('hidden');el.scrollTop=0;
-  ppAjustar();
+  <div id="ppview" onscroll="ppContar()"></div>
+  <div class="ppnav"><button onclick="ppVirar(-1)" aria-label="Anterior">‹</button><span id="ppCnt"></span><button onclick="ppVirar(1)" aria-label="Seguinte">›</button></div>
+  <div id="ppprint">${PP.paginas.join('')}</div>`;
+  el.classList.remove('hidden');
+  PP.modo=null;ppAjustar();
   PP.nomeFicheiro=`Passaporte_implantes_${String(PP.smd).replace(/[^\w-]/g,'')}.pdf`;
   ppPrepararPDF();
 };
-window.ppFechar=function(){const el=$('pp');el.classList.add('hidden');el.innerHTML='';if(PP)PP.pdf=null;};
-// as páginas A6 ajustam-se à largura do ecrã (no computador ficam um pouco maiores)
-function ppAjustar(){
-  const w=document.querySelector('#pp .ppwrap'),d=w&&w.firstElementChild;if(!d)return;
-  const base=d.offsetWidth||397;const k=Math.min(1.5,(window.innerWidth-24)/base);
-  d.style.transform=`scale(${k})`;
-  w.style.width=(base*k)+'px';w.style.height=(d.offsetHeight*k)+'px';
+function ppLivroHTML(f){
+  if(f.tipo==='dois')return `<div class="livro dois">${f.pgs.join('')}<div class="dobra"></div></div>`;
+  return `<div class="livro um ${f.tipo}">${f.pgs[0]}<div class="lombada"></div></div>`;
 }
-window.addEventListener('resize',ppAjustar);
+window.ppFechar=function(){const el=$('pp');el.classList.add('hidden');el.innerHTML='';if(PP)PP.pdf=null;};
+// Visualizador: folheia-se para o lado. Telemóvel ao alto → uma página de cada vez; deitado ou computador → livro aberto.
+function ppAjustar(){
+  const v=$('ppview');if(!v||!PP||!PP.livro)return;
+  const W=v.clientWidth,H=v.clientHeight;const modo=(W<H&&W<700)?'pag':'livro';
+  if(modo!==PP.modo){
+    const idx=PP.modo?ppAtual():0;PP.modo=modo;
+    const slides=modo==='livro'?PP.livro.map(ppLivroHTML):PP.paginas.map((pg,i)=>ppLivroHTML({tipo:i===0?'capa':i===PP.paginas.length-1?'contra':'pag',pgs:[pg]}));
+    v.innerHTML=slides.map(x=>`<div class="slide">${x}</div>`).join('');
+    requestAnimationFrame(()=>{ppEscalar();v.scrollLeft=0;});
+  }else ppEscalar();
+}
+function ppEscalar(){
+  const v=$('ppview');if(!v)return;const W=v.clientWidth,H=v.clientHeight;
+  v.querySelectorAll('.livro').forEach(l=>{l.style.zoom=1;const k=Math.min(1.6,(W-34)/l.offsetWidth,(H-30)/l.offsetHeight);l.style.zoom=k;});
+  ppContar();
+}
+function ppAtual(){const v=$('ppview');return v?Math.round(v.scrollLeft/Math.max(1,v.clientWidth)):0;}
+window.ppContar=function(){const v=$('ppview'),c=$('ppCnt');if(!v||!c)return;const n=v.children.length,i=Math.min(n-1,ppAtual());
+  c.textContent=i===0?'Capa':i===n-1?'Contracapa':`${i} / ${n-2}`;};
+window.ppVirar=function(d){const v=$('ppview');if(!v)return;v.scrollTo({left:(ppAtual()+d)*v.clientWidth,behavior:'smooth'});};
+window.addEventListener('resize',()=>{if(PP&&$('ppview'))ppAjustar();});
 function carregarScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`)){ok();return;}const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s);});}
-// cria o PDF (uma página A6 por página) logo que o passaporte abre, para o botão Partilhar responder de imediato
+// cria o PDF em forma de livro aberto (capa, pares de páginas com a dobra, contracapa),
+// logo que o passaporte abre, para o botão Partilhar responder de imediato
 async function ppPrepararPDF(){
   const st=$('ppSt'),bt=$('ppShare');
   try{
     if(st)st.textContent='A preparar o PDF…';
     await carregarScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
     await carregarScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
-    const pags=[...document.querySelectorAll('#pp .pg')];if(!pags.length)return;
-    const box=document.createElement('div');box.style.cssText='position:fixed;left:-3000px;top:0;width:105mm';document.body.appendChild(box);
-    const{jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:[105,148],compress:true});
-    for(let i=0;i<pags.length;i++){
-      const cl=pags[i].cloneNode(true);cl.style.boxShadow='none';cl.style.borderRadius='0';cl.style.margin='0';box.innerHTML='';box.appendChild(cl);
-      const cv=await window.html2canvas(cl,{scale:3,backgroundColor:'#ffffff',logging:false});
-      if(i)pdf.addPage([105,148]);pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',0,0,105,148);
+    const box=document.createElement('div');box.style.cssText='position:fixed;left:-4000px;top:0';document.body.appendChild(box);
+    const{jsPDF}=window.jspdf;let pdf=null;const PXMM=96/25.4;
+    for(const f of PP.livro){
+      // capa e contracapa ficam no mesmo tamanho de folha que os pares, com o livro fechado ao centro
+      box.innerHTML=`<div class="palco" style="width:${2*105*PXMM+60}px;height:${148*PXMM+52}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center">${ppLivroHTML(f)}</div>`;
+      const el=box.firstElementChild;
+      const cv=await window.html2canvas(el,{scale:2.5,backgroundColor:'#dfe5ec',logging:false});
+      const w=el.offsetWidth/PXMM,h=el.offsetHeight/PXMM;
+      if(!pdf)pdf=new jsPDF({unit:'mm',format:[w,h],orientation:'landscape',compress:true});else pdf.addPage([w,h],'landscape');
+      pdf.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,w,h);
     }
     box.remove();
     if(!$('ppShare'))return; // entretanto fechou
