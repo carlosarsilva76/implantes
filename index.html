@@ -377,7 +377,11 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #pp .ppbar{position:sticky;top:0;display:flex;gap:10px;justify-content:flex-end;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(233,237,242,.94);backdrop-filter:blur(6px)}
 #pp .ppbar button{padding:10px 16px;border-radius:11px;font-weight:700;font-size:14px;border:1px solid #c9d2dd;background:#fff;color:#1b2a3a}
 #pp .ppbar button.pri{background:#173a63;color:#fff;border-color:#173a63}
-.ppdoc{width:210mm;max-width:calc(100% - 20px);min-height:290mm;margin:6px auto 30px;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.12);padding:16mm 15mm 12mm;box-sizing:border-box;display:flex;flex-direction:column;color:#1b2a3a;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
+#pp .ppbar button:disabled{opacity:.55}
+#pp .ppbar .ppst{margin-right:auto;align-self:center;font-size:12px;color:#5d6b7a}
+.ppwrap{margin:6px auto 30px;overflow:hidden}
+.ppwrap>.ppdoc{transform-origin:0 0}
+.ppdoc{width:794px;min-height:1096px;margin:0;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.12);padding:16mm 15mm 12mm;box-sizing:border-box;display:flex;flex-direction:column;color:#1b2a3a;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
 .ppdoc .pphead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;border-bottom:2px solid #173a63;padding-bottom:12px}
 .ppdoc .pphead img{width:58mm;height:auto}
 .ppdoc .pphead .t{text-align:right}
@@ -407,6 +411,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   body>*:not(#pp){display:none!important}
   #pp{position:static;overflow:visible;background:#fff}
   #pp .ppbar{display:none}
+  .ppwrap{margin:0!important;width:auto!important;height:auto!important;overflow:visible!important}
+  .ppwrap>.ppdoc{transform:none!important}
   .ppdoc{margin:0;box-shadow:none;max-width:none;width:210mm;min-height:290mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -1309,8 +1315,8 @@ window.ppGerar=function(){
       <td>${esc(ob)}${c.medico?`<div class="s">${esc(c.medico)}</div>`:''}</td></tr>`;}).join('');
   closeSheet();
   let el=$('pp');if(!el){el=document.createElement('div');el.id='pp';document.body.appendChild(el);}
-  el.innerHTML=`<div class="ppbar"><button onclick="ppFechar()">Fechar</button><button class="pri" onclick="window.print()">Imprimir / PDF</button></div>
-  <div class="ppdoc">
+  el.innerHTML=`<div class="ppbar"><span class="ppst" id="ppSt"></span><button onclick="ppFechar()">Fechar</button><button onclick="window.print()">Imprimir</button><button class="pri" id="ppShare" onclick="ppPartilhar()" disabled>Partilhar</button></div>
+  <div class="ppwrap"><div class="ppdoc">
     <div class="pphead">${logo?`<img src="${logo}" alt="Dentalsaúde">`:'<b>Dentalsaúde</b>'}<div class="t"><span>Documento do doente</span><b>Passaporte de Implantes</b></div></div>
     <div class="ppdoente">
       <div><div class="k">Nome</div>${nome?`<div class="v">${esc(nome)}</div>`:'<div class="linha"></div>'}</div>
@@ -1324,10 +1330,56 @@ window.ppGerar=function(){
       <div><b>Dentalsaúde Póvoa de Lanhoso</b><br>R. Neuves Maisons, nº 217 r/c<br>4830-550 Póvoa de Lanhoso<br>253 635 034 · 911 814 628</div>
       <div class="w">www.dentalsaude.pt</div>
     </div>
-  </div>`;
+  </div></div>`;
   el.classList.remove('hidden');el.scrollTop=0;
+  ppAjustar();
+  PP.nomeFicheiro=`Passaporte_implantes_${String(PP.smd).replace(/[^\w-]/g,'')}.pdf`;
+  ppPrepararPDF();
 };
-window.ppFechar=function(){const el=$('pp');el.classList.add('hidden');el.innerHTML='';};
+window.ppFechar=function(){const el=$('pp');el.classList.add('hidden');el.innerHTML='';if(PP)PP.pdf=null;};
+// no telemóvel a folha A4 é reduzida para caber na largura do ecrã
+function ppAjustar(){
+  const w=document.querySelector('#pp .ppwrap'),d=w&&w.firstElementChild;if(!d)return;
+  const k=Math.min(1,(window.innerWidth-16)/794);
+  d.style.transform=k<1?`scale(${k})`:'';
+  w.style.width=(794*k)+'px';w.style.height=(d.offsetHeight*k)+'px';
+}
+window.addEventListener('resize',ppAjustar);
+function carregarScript(src){return new Promise((ok,ko)=>{if(document.querySelector(`script[src="${src}"]`)){ok();return;}const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s);});}
+// cria o PDF logo que o passaporte abre, para o botão Partilhar responder de imediato
+async function ppPrepararPDF(){
+  const st=$('ppSt'),bt=$('ppShare');
+  try{
+    if(st)st.textContent='A preparar o PDF…';
+    await carregarScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+    await carregarScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+    const orig=document.querySelector('#pp .ppdoc');if(!orig)return;
+    const cl=orig.cloneNode(true);cl.style.transform='none';cl.style.boxShadow='none';
+    const box=document.createElement('div');box.style.cssText='position:fixed;left:-3000px;top:0;width:794px;background:#fff';
+    box.appendChild(cl);document.body.appendChild(box);
+    const cv=await window.html2canvas(cl,{scale:2,backgroundColor:'#fff',logging:false,windowWidth:794});
+    box.remove();
+    const{jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
+    const pw=210,ph=297,pxPorPag=Math.floor(cv.width*ph/pw);
+    for(let y=0,pg=0;y<cv.height;y+=pxPorPag,pg++){
+      const h=Math.min(pxPorPag,cv.height-y);const c=document.createElement('canvas');c.width=cv.width;c.height=h;
+      c.getContext('2d').drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(pg)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*pw/cv.width);
+    }
+    if(!$('ppShare'))return; // entretanto fechou
+    PP.pdf=new File([pdf.output('blob')],PP.nomeFicheiro,{type:'application/pdf'});
+    if(st)st.textContent='';if(bt)bt.disabled=false;
+  }catch(e){console.error(e);if(st)st.textContent='Não foi possível criar o PDF. Use «Imprimir».';}
+}
+window.ppPartilhar=async function(){
+  const f=PP&&PP.pdf;if(!f)return;
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:'Passaporte de implantes'});}catch(e){if(e&&e.name!=='AbortError')toast('Não foi possível partilhar');}
+    return;
+  }
+  // computador sem partilha: descarrega o PDF
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+};
 
 // ---------- navegação ----------
 window.nav=function(v){
