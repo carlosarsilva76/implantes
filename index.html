@@ -141,7 +141,8 @@ input,select,textarea{font-family:inherit;font-size:15px}
 .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;
   padding:11px 13px;background:#FBFDFE;color:var(--ink);outline:none}
 .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);background:#fff}
-.row2{display:flex;gap:10px}.row2>*{flex:1}
+.row2{display:flex;gap:10px}.row2>*{flex:1;min-width:0}
+.field input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px;display:block}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:13px;
   background:var(--primary);color:#fff;font-weight:600;font-size:15px}
 .btn:active{transform:scale(.98)}
@@ -1349,7 +1350,7 @@ window.colocacaoAntiga=function(smd){
     <div class="field"><label>Clínica</label><select id="coClin"><option value="paredes" ${k==='paredes'?'selected':''}>Paredes</option><option value="povoa" ${k==='povoa'?'selected':''}>Póvoa de Lanhoso</option></select></div>
     <button class="btn sec" onclick="coLerCaixa()">📷 Ler a caixa ou o autocolante do implante</button>
     <div class="field" style="margin-top:10px"><label>Referência</label><input id="coRef" list="coRefs" placeholder="Ex.: UF4010" autocomplete="off"><datalist id="coRefs">${Object.values(VARIDX).map(v=>`<option value="${esc(v.ref)}">`).join('')}</datalist></div>
-    <div class="row2"><div class="field"><label>Lote (LOT)</label><input id="coLote" placeholder="Ex.: 251222P04073" autocapitalize="characters"></div>
+    <div class="row2"><div class="field"><label>Lote (LOT)</label><input id="coLote" placeholder="Ex.: 251222P04073" autocapitalize="characters" onchange="loteProcurar('co')" onblur="loteProcurar('co')"></div>
       <div class="field"><label>Validade</label><input id="coVal" type="date"></div></div>
     <div class="row2"><div class="field"><label>Dente / posição</label><input id="coDente" inputmode="numeric" placeholder="Ex.: 36"></div>
       <div class="field"><label>Carga imediata?</label><select id="coCarga"><option value="">—</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div></div>
@@ -1358,6 +1359,22 @@ window.colocacaoAntiga=function(smd){
     <div id="coRes"></div>
     <button class="btn" onclick="coGuardar()">Guardar colocação</button>`);
   setTimeout(()=>{const i=$(smd?'coData':'coDoente');if(i)i.focus();},200);
+};
+// procura um lote já conhecido (stock, mesmo esgotado, ou outras colocações) e preenche validade e referência em falta
+window.loteProcurar=async function(px){
+  const el=$(px+'Lote');if(!el)return;const lote=(el.value||'').trim().toUpperCase();
+  if(!lote||el.dataset.visto===lote)return;el.dataset.visto=lote;
+  let validade=null,vid=null,ref=null;
+  try{const{data:l}=await sb.from('imp_lotes').select('variante_id,validade').eq('lote',lote);
+    const a=(l||[]).find(x=>x.validade)||(l||[])[0];if(a){validade=a.validade||null;vid=a.variante_id||null;}}catch(e){}
+  if(!validade||!vid){try{const{data:c}=await sb.from('imp_colocacoes').select('variante_id,ref,validade').eq('lote',lote);
+    const b=(c||[]).find(x=>x.validade)||(c||[])[0];if(b){validade=validade||b.validade||null;vid=vid||b.variante_id||null;ref=b.ref||null;}}catch(e){}}
+  const v=vid?VARIDX[vid]||Object.values(VARIDX).find(x=>x.id===vid):null;if(v)ref=v.ref;
+  const vEl=$(px+'Val'),rEl=$(px+'Ref'),res=$(px+'Res');
+  if(!validade&&!ref){if(res)msg(res,'Lote '+esc(lote)+' ainda não conhecido: escreva a validade à mão.','warn');return;}
+  if(validade&&vEl&&!vEl.value)vEl.value=validade;
+  if(ref&&rEl&&!rEl.value)rEl.value=ref;
+  if(res)msg(res,'Lote '+esc(lote)+' encontrado'+(ref?' · '+esc(ref):'')+(validade?' · validade '+fmtPT(validade):' (sem validade registada: escreva-a)')+'.','ok');
 };
 window.coLerCaixa=function(){
   if(typeof openScanner!=='function'){toast('Leitor indisponível');return;}
@@ -1368,6 +1385,7 @@ window.coLerCaixa=function(){
     if(v)$('coRef').value=v.ref;else if(g.gtin)msg($('coRes'),'Este código de caixa ainda não está associado a nenhuma referência: escreva a referência à mão.','warn');
     if(g.lote)$('coLote').value=g.lote;if(g.validade)$('coVal').value=g.validade;
     $('coRef').dataset.gtin=g.gtin||'';
+    if(g.lote&&!g.validade)loteProcurar('co');
   },'Ler o implante colocado');
 };
 window.coGuardar=async function(){
@@ -1399,6 +1417,8 @@ window.editarColocacao=async function(id,voltarPP){
   const cg=cargaDe(c.obs),ob=obsSemCarga(c.obs);
   openSheet(`<h2 class="serif">Editar colocação</h2>
     <div class="ssub">Doente ${esc(c.doente_smd)} · ${esc(c.ref||'')}${c.lote?' · lote '+esc(c.lote):''} · ${fmtPT(c.data)}</div>
+    <div class="row2"><div class="field"><label>Lote (LOT)</label><input id="edLote" value="${esc(c.lote||'')}" autocapitalize="characters" ${c.movimento_id?'readonly title="Saiu do stock com este lote"':`onchange="loteProcurar('ed')" onblur="loteProcurar('ed')"`}></div>
+      <div class="field"><label>Validade</label><input id="edVal" type="date" value="${esc(c.validade||'')}"></div></div>
     <div class="row2"><div class="field"><label>Dente / posição</label><input id="edDente" inputmode="numeric" value="${esc(c.dente||'')}"></div>
       <div class="field"><label>Carga imediata?</label><select id="edCarga"><option value="" ${!cg?'selected':''}>—</option><option value="Sim" ${cg==='Sim'?'selected':''}>Sim</option><option value="Não" ${cg==='Não'?'selected':''}>Não</option></select></div></div>
     <div class="field"><label>Observações</label><textarea id="edObs" rows="3" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--line);border-radius:12px">${esc(ob)}</textarea></div>
@@ -1409,7 +1429,9 @@ window.guardarColocacao=async function(id,voltarPP){
   const{data:c}=await sb.from('imp_colocacoes').select('*').eq('id',id).single();if(!c)return;
   const dente=($('edDente').value||'').trim(),carga=$('edCarga').value,nota=($('edObs').value||'').trim().replace(/\s+/g,' ');
   const obs=[carga==='Sim'?'Carga imediata':carga==='Não'?'Sem carga imediata':'',nota].filter(Boolean).join(' · ')||null;
-  const{error}=await sb.from('imp_colocacoes').update({dente:dente||null,obs}).eq('id',id);
+  const upd={dente:dente||null,obs,validade:($('edVal').value||null)};
+  if(!c.movimento_id)upd.lote=(($('edLote').value||'').trim().toUpperCase())||null;
+  const{error}=await sb.from('imp_colocacoes').update(upd).eq('id',id);
   if(error){msg($('edRes'),'Não foi possível guardar.','err');return;}
   // o movimento do histórico só é reescrito quando corresponde só a esta colocação
   if(c.movimento_id){const{data:m}=await sb.from('imp_movimentos').select('id,qty').eq('id',c.movimento_id).single();
