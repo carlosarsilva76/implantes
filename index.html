@@ -1022,6 +1022,13 @@ function parseGS1(t){
   t=(t||'').trim();const o={raw:t};
   if(/^\(\d{2,4}\)/.test(t)){const re=/\((\d{2,4})\)([^(]*)/g;let m;while((m=re.exec(t)))o['ai'+m[1]]=m[2].trim();}
   else if(/^\d{13,14}$/.test(t)){o.ai01=t.padStart(14,'0');}
+  else if(/^\d{13,14}\s*[\r\n|;]/.test(t)){
+    // formato em linhas (ex.: IPD): código do produto / lote / data. Data passada = fabrico, futura = validade
+    const L=t.split(/[\r\n|;]+/).map(x=>x.trim()).filter(Boolean);o.ai01=L[0].padStart(14,'0');
+    for(const x of L.slice(1)){const d=x.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+      if(d){const iso=`${d[1]}-${d[2].padStart(2,'0')}-${d[3].padStart(2,'0')}`;if(iso>todayISO())o.validade_txt=iso;else o.fabrico_txt=iso;}
+      else if(!o.ai10)o.ai10=x;}
+  }
   else{
     let x=t.replace(/^\][A-Za-z]\d/,'').replace(/^\x1d/,'');
     const fixo={'00':18,'01':14,'02':14,'11':6,'12':6,'13':6,'15':6,'16':6,'17':6,'20':2};
@@ -1029,7 +1036,7 @@ function parseGS1(t){
       if(fixo[ai]){o['ai'+ai]=x.slice(2,2+fixo[ai]);x=x.slice(2+fixo[ai]).replace(/^\x1d/,'');}
       else{const k=x.indexOf('\x1d');o['ai'+ai]=(k<0?x.slice(2):x.slice(2,k)).trim();x=k<0?'':x.slice(k+1);}}
   }
-  o.gtin=o.ai01||null;o.lote=o.ai10||null;o.validade=gs1Data(o.ai17);o.fabrico=gs1Data(o.ai11);
+  o.gtin=o.ai01||null;o.lote=o.ai10||null;o.validade=gs1Data(o.ai17)||o.validade_txt||null;o.fabrico=gs1Data(o.ai11)||o.fabrico_txt||null;
   return o;
 }
 // ---- câmara
@@ -1129,7 +1136,9 @@ window.acLista=function(){
 window.acNovoArtigo=function(){
   const g=CX.parsed;const txt=(($('acBusca')&&$('acBusca').value)||'').trim();
   const refSug=txt.toUpperCase().replace(/\s+/g,'');
-  const marcaSug=(g.gtin||'').startsWith('08800049')?'DIO':(localStorage.getItem('imp_marca')||'');
+  const ipd=(g.gtin||'').startsWith('0843556');
+  const marcaSug=(g.gtin||'').startsWith('08800049')?'DIO':ipd?'IPD':(localStorage.getItem('imp_marca')||'');
+  const catSug=ipd?'protetico':'implante';
   openSheet(`
     <h2 class="serif">Artigo novo</h2>
     <div class="ssub">Fica já com o código desta caixa. Copie da etiqueta a referência (REF) e a medida.</div>
@@ -1141,7 +1150,7 @@ window.acNovoArtigo=function(){
     </div>
     <div class="field"><label>Nome do artigo (igual a um que já existe junta-o a esse)</label><input id="naNome" list="naNomes" value="${esc(txt)}" placeholder="Ex.: UF(II)4508"><datalist id="naNomes">${PRODUTOS.map(p=>`<option value="${esc(p.nome)}">`).join('')}</datalist></div>
     <div class="row2">
-      <div class="field"><label>Categoria</label><select id="naCat">${CATEGORIAS.map(c=>`<option ${catKey(c)==='implante'?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div class="field"><label>Categoria</label><select id="naCat">${CATEGORIAS.map(c=>`<option ${catKey(c)===catSug?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
       <div class="field"><label>Medida / descrição</label><input id="naDesc" placeholder="Ex.: Ø4.5×8mm"></div>
     </div>
     <div id="naRes"></div>
