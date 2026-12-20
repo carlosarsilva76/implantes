@@ -363,6 +363,11 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .lotes .l{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .lotes .l .c{font-family:ui-monospace,monospace;color:var(--ink);font-weight:600}
 .lotes .l .q{margin-left:auto;white-space:nowrap}
+.lotbtn{background:none;border:0;color:var(--primary);font:inherit;font-size:12.5px;font-weight:600;padding:6px 0 2px;cursor:pointer;text-align:left}
+.ltrow{border:1px solid var(--line);border-radius:12px;padding:10px 10px 2px;margin-bottom:8px;position:relative;background:#FBFDFE}
+.ltrow .x{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
+.ltrow .field{margin-bottom:8px}.ltrow .field input{padding:9px 10px}
+.lttot{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:4px 2px 12px}
 .rrow{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:9px}
 .rrow .rt{display:flex;align-items:center;gap:8px}
 .rrow .rt .d{font-weight:700;font-size:15px}
@@ -810,6 +815,7 @@ window.renderStock=function(){
       <div class="vrow2">
         <div class="vhead"><span class="vb">${esc(v.marca||'—')}</span><span class="vref">${esc(v.ref)}</span>${v.descricao?`<span style="font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">${esc(v.descricao)}</span>`:''}${valb}${v.chega_paredes?`<span class="badge amber" style="flex:none">${v.chega_paredes} a caminho de Paredes</span>`:''}${v.chega_povoa?`<span class="badge amber" style="flex:none">${v.chega_povoa} a caminho da Póvoa</span>`:''}</div>
         ${lotesHTML(v)}
+        ${LOTES_ON?`<button class="lotbtn" onclick="openLotes(${v.id},event)">✏️ ${(v.lotes||[]).length?'Corrigir lotes':'Indicar lotes'}</button>`:''}
         <div class="vclin">
           <div class="cstep"><span>Paredes</span><button onclick="adjVar(${v.id},'qtd_paredes',-1,event)">−</button><b id="vq-${v.id}-paredes">${v.qtd_paredes}</b><button onclick="adjVar(${v.id},'qtd_paredes',1,event)">+</button></div>
           <div class="cstep"><span>Póvoa</span><button onclick="adjVar(${v.id},'qtd_povoa',-1,event)">−</button><b id="vq-${v.id}-povoa">${v.qtd_povoa}</b><button onclick="adjVar(${v.id},'qtd_povoa',1,event)">+</button></div>
@@ -857,6 +863,71 @@ window.adjVar=async function(vid,col,delta,ev){
     const pq=$('pq-'+p.id);if(pq)pq.className='pqty '+qtyClass(p.total);
     renderStats();
   }
+};
+// ---------- corrigir lotes de um artigo: quantidades por lote e por clínica ----------
+window.openLotes=async function(vid,ev){
+  ev&&ev.stopPropagation();
+  const v=VARIDX[vid];if(!v)return;
+  const fr=await varFresca(vid)||v;
+  const{data:ls}=await sb.from('imp_lotes').select('*').eq('variante_id',vid).gt('qtd',0);
+  const g={};(ls||[]).forEach(l=>{const x=g[l.lote]=g[l.lote]||{lote:l.lote,validade:l.validade||'',paredes:0,povoa:0};x[l.clinica]+=l.qtd||0;if(!x.validade&&l.validade)x.validade=l.validade;});
+  const lista=Object.values(g);
+  const sP=Math.max(0,(fr.qtd_paredes||0)-lista.reduce((s,x)=>s+x.paredes,0)),sL=Math.max(0,(fr.qtd_povoa||0)-lista.reduce((s,x)=>s+x.povoa,0));
+  const p=PRODUTOS.find(x=>x.id===v.produto_id);
+  openSheet(`<h2 class="serif">Lotes</h2>
+    <div class="ssub">${esc(p?p.nome:'')} · ${esc(v.marca||'')} · ${esc(v.ref)}<br>Corrija o número do lote, a validade e quantas unidades há de cada lote em cada clínica.</div>
+    <div id="ltLista">${lista.map(x=>ltRow(x)).join('')}</div>
+    <button class="btn sec" style="padding:10px;margin-bottom:12px" onclick="ltNovo()">＋ Adicionar lote</button>
+    <div class="ltrow" style="background:none"><div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:6px">Sem lote registado</div>
+      <div class="row2"><div class="field"><label>Paredes</label><input id="ltSP" type="number" min="0" inputmode="numeric" value="${sP}" oninput="ltTot()"></div>
+      <div class="field"><label>Póvoa</label><input id="ltSL" type="number" min="0" inputmode="numeric" value="${sL}" oninput="ltTot()"></div></div></div>
+    <div class="lttot" id="ltTot"></div>
+    <div id="ltRes"></div>
+    <div class="btnrow"><button class="btn sec" onclick="closeSheet()">Cancelar</button><button class="btn" onclick="ltGuardar(${vid})">Guardar</button></div>`);
+  LT={vid,antes:{paredes:fr.qtd_paredes||0,povoa:fr.qtd_povoa||0}};ltTot();
+};
+let LT=null;
+function ltRow(x){x=x||{lote:'',validade:'',paredes:0,povoa:0};
+  return `<div class="ltrow"><button class="x" onclick="this.parentElement.remove();ltTot()" title="Tirar">×</button>
+    <div class="row2" style="padding-right:22px"><div class="field"><label>Lote</label><input class="lt-lote" value="${esc(x.lote||'')}" autocapitalize="characters" placeholder="Ex.: A2643119"></div>
+      <div class="field"><label>Validade</label><input class="lt-val" type="date" value="${esc(x.validade||'')}"></div></div>
+    <div class="row2"><div class="field"><label>Paredes</label><input class="lt-p" type="number" min="0" inputmode="numeric" value="${x.paredes||0}" oninput="ltTot()"></div>
+      <div class="field"><label>Póvoa</label><input class="lt-l" type="number" min="0" inputmode="numeric" value="${x.povoa||0}" oninput="ltTot()"></div></div></div>`;}
+window.ltNovo=()=>{$('ltLista').insertAdjacentHTML('beforeend',ltRow());const i=$('ltLista').lastElementChild.querySelector('.lt-lote');if(i)i.focus();};
+const ltN=x=>Math.max(0,parseInt(x&&x.value)||0);
+window.ltTot=function(){
+  let P=ltN($('ltSP')),L=ltN($('ltSL'));
+  document.querySelectorAll('#ltLista .ltrow').forEach(r=>{P+=ltN(r.querySelector('.lt-p'));L+=ltN(r.querySelector('.lt-l'));});
+  const a=LT&&LT.antes,dif=(n,o)=>n===o?'':` <b style="color:var(--amber)">(era ${o})</b>`;
+  $('ltTot').innerHTML=`<span>Total Paredes: <b>${P}</b>${a?dif(P,a.paredes):''}</span><span>Total Póvoa: <b>${L}</b>${a?dif(L,a.povoa):''}</span>`;
+  return{P,L};
+};
+window.ltGuardar=async function(vid){
+  const v=VARIDX[vid];if(!v)return;
+  const fim={};let erro='';
+  document.querySelectorAll('#ltLista .ltrow').forEach(r=>{
+    const lote=(r.querySelector('.lt-lote').value||'').trim().toUpperCase(),val=r.querySelector('.lt-val').value||null;
+    const p=ltN(r.querySelector('.lt-p')),l=ltN(r.querySelector('.lt-l'));
+    if(!lote){if(p||l)erro='Há uma linha com unidades mas sem número de lote.';return;}
+    for(const[k,q]of[['paredes',p],['povoa',l]]){const x=fim[lote+'|'+k]=fim[lote+'|'+k]||{lote,clinica:k,qtd:0,validade:null};x.qtd+=q;if(val)x.validade=val;}
+  });
+  if(erro){msg($('ltRes'),erro,'warn');return;}
+  const{P,L}=ltTot();
+  const{data:todos,error:e0}=await sb.from('imp_lotes').select('*').eq('variante_id',vid);
+  if(e0){msg($('ltRes'),'Erro a ler os lotes. Tente outra vez.','err');return;}
+  const porChave={};(todos||[]).forEach(r=>{(porChave[r.lote+'|'+r.clinica]=porChave[r.lote+'|'+r.clinica]||[]).push(r);});
+  for(const[ch,x]of Object.entries(fim)){
+    const rs=porChave[ch]||[];
+    if(rs.length){await sb.from('imp_lotes').update({qtd:x.qtd,validade:x.validade}).eq('id',rs[0].id);for(const o of rs.slice(1))if(o.qtd)await sb.from('imp_lotes').update({qtd:0}).eq('id',o.id);}
+    else if(x.qtd>0)await sb.from('imp_lotes').insert({variante_id:vid,lote:x.lote,validade:x.validade,clinica:x.clinica,qtd:x.qtd});
+  }
+  for(const[ch,rs]of Object.entries(porChave))if(!fim[ch])for(const o of rs)if(o.qtd)await sb.from('imp_lotes').update({qtd:0}).eq('id',o.id);
+  // o total da clínica passa a ser a soma dos lotes + sem lote; a diferença fica no histórico
+  const fr=await varFresca(vid)||v;
+  await sb.from('imp_variantes').update({qtd_paredes:P,qtd_povoa:L,quantidade:P+L}).eq('id',vid);
+  for(const[k,novo,velho]of[['Paredes',P,fr.qtd_paredes||0],['Póvoa de Lanhoso',L,fr.qtd_povoa||0]])
+    if(novo!==velho)await sb.from('imp_movimentos').insert({variante_id:vid,ref:v.ref,tipo:novo>velho?'Entrada':'Saída',qty:Math.abs(novo-velho),data:todayISO(),clinica:k,obs:'Correção de lotes'});
+  toast('Lotes guardados ✓');closeSheet();await loadStock();
 };
 window.openTransfer=function(vid,ev){
   ev&&ev.stopPropagation();
