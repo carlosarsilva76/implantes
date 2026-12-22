@@ -1303,7 +1303,8 @@ function openCaixa(g,vid,modo){
     </div>
     <div id="cxP-colocacao">
       <div class="row2"><div class="field"><label>ID do doente (SMD)</label><input id="cxDoente" inputmode="numeric" placeholder="Ex.: 12345" autocomplete="off"></div>
-        <div class="field"><label>Dente / posição</label><input id="cxDente" inputmode="numeric" placeholder="Ex.: 36"></div></div>
+        <div class="field"><label>Quantas saem deste lote?</label><input id="cxQtdC" type="number" min="1" value="1" inputmode="numeric" oninput="dentesDica('cxQtdC','cxDente')"></div></div>
+      <div class="field"><label>Dente / posição</label><input id="cxDente" inputmode="decimal" placeholder="Ex.: 36"></div>
       <div class="row2"><div class="field"><label>Médico</label><input id="cxMedico" list="cxMeds" value="${esc(medicos[0]||'')}" placeholder="Nome"><datalist id="cxMeds">${medicos.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
         <div class="field"><label>Data</label><input id="cxDataC" type="date" value="${todayISO()}"></div></div>
       <div class="row2"><div class="field"><label>Carga imediata?</label><select id="cxCarga"><option value="">—</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div>
@@ -1364,14 +1365,20 @@ window.cxAtribuir=async function(){
 };
 window.cxColocacao=async function(){
   const g=CX.parsed,v=VARIDX[CX.vid],k=$('cxClin').value;
-  const doente=($('cxDoente').value||'').trim(),dente=($('cxDente').value||'').trim(),medico=($('cxMedico').value||'').trim(),data=$('cxDataC').value||todayISO(),nota=($('cxObs').value||'').trim();
+  const doente=($('cxDoente').value||'').trim(),dente=($('cxDente').value||'').trim(),medico=($('cxMedico').value||'').trim(),data=$('cxDataC').value||todayISO(),nota=($('cxObs').value||'').trim(),qty=parseInt($('cxQtdC').value)||0;
+  if(qty<1){msg($('cxRes'),'Indique a quantidade.','warn');$('cxQtdC').focus();return;}
   if(!doente){msg($('cxRes'),'Escreva o ID do doente (SMD).','warn');$('cxDoente').focus();return;}
   const vs=valStatus(g.validade);
   if(vs&&vs.kind==='red'&&!confirm('Atenção: este implante está FORA DA VALIDADE. Registar mesmo assim?'))return;
-  const r=await registarColocacao({v,k,lote:g.lote,validade:g.validade,gtin:g.gtin,doente,dente,medico,data,nota,carga:$('cxCarga').value,qty:1});
+  const r=await registarColocacao({v,k,lote:g.lote,validade:g.validade,gtin:g.gtin,doente,dente,medico,data,nota,carga:$('cxCarga').value,qty});
   if(r.erro){msg($('cxRes'),r.erro,'warn');return;}
-  cxDepois(`✓ Colocação registada: ${v.ref}${g.lote?' · lote '+g.lote:''} · doente ${doente}${dente?' · dente '+dente:''}`);
+  cxDepois(`✓ Colocação registada: ${qty} × ${v.ref}${g.lote?' · lote '+g.lote:''} · doente ${doente}${dente?' · dente '+dente:''}`);
 };
+// vários de uma vez: «36, 37» com quantidade 2 dá um dente a cada implante; caso contrário fica o mesmo texto em todos
+function dentesDe(t,qty){const l=String(t||'').split(/[,;.\s\/+]+/).filter(Boolean);return qty>1&&l.length===qty?l:Array(qty).fill(t||null);}
+window.dentesDica=function(q,d){const n=parseInt($(q).value)||1,i=$(d);if(i)i.placeholder=n>1?'Um por unidade. Ex.: 36, 37':'Ex.: 36';};
+function qtdNoLote(v,lote,k){return (v.lotes||[]).filter(l=>l.lote===lote&&l.clinica===k).reduce((s,l)=>s+(l.qtd||0),0);}
+function erroLote(v,lote,k,qty){const n=lote?qtdNoLote(v,lote,k):0;return n>0&&qty>n?`Do lote ${lote} a app só tem ${n} em ${CLIN_LBL[k]}. Registe as outras com o lote delas, ou acerte em «Corrigir lotes».`:'';}
 // usada pela leitura da caixa e pelo ecrã «Saída» manual
 async function registarColocacao({v,k,lote,validade,gtin,doente,dente,medico,data,nota,carga,qty}){
   qty=qty||1;
@@ -1379,6 +1386,8 @@ async function registarColocacao({v,k,lote,validade,gtin,doente,dente,medico,dat
   const fr=await varFresca(v.id);if(!fr)return{erro:'Erro a ler o stock. Tente outra vez.'};
   const col=colDe(k);
   if((fr[col]||0)<qty)return{erro:`A app tem ${fr[col]||0} unidade(s) desta referência em ${CLIN_LBL[k]}. Se a caixa está aí, registe primeiro a entrada («Chegou») ou aceite a transferência.`};
+  const el=erroLote(v,lote,k,qty);if(el)return{erro:el};
+  const dentes=dentesDe(dente,qty);
   const novo=(fr[col]||0)-qty;
   await sb.from('imp_variantes').update({[col]:novo,quantidade:(k==='paredes'?novo+(fr.qtd_povoa||0):(fr.qtd_paredes||0)+novo)}).eq('id',v.id);
   if(lote){const noLote=(v.lotes||[]).filter(l=>l.lote===lote&&l.clinica===k).reduce((s,l)=>s+l.qtd,0);if(noLote>0)await loteMover(v.id,lote,null,k,-Math.min(qty,noLote));}
@@ -1386,7 +1395,7 @@ async function registarColocacao({v,k,lote,validade,gtin,doente,dente,medico,dat
   localStorage.setItem('imp_clin',k);
   const obs=`Doente ${doente}${dente?' · dente '+dente:''}${medico?' · '+medico:''}${nota?' · '+nota:''}`;
   const{data:mv}=await sb.from('imp_movimentos').insert({variante_id:v.id,ref:v.ref,tipo:'Colocação',qty,data,clinica:CLIN_LBL[k],obs,lote:lote||null}).select('id').single();
-  const linhas=[];for(let i=0;i<qty;i++)linhas.push({movimento_id:mv?mv.id:null,variante_id:v.id,ref:v.ref,gtin:gtin||gtinsDe(v)[0]||null,lote:lote||null,validade:validade||validadeDoLote(v.id,lote),doente_smd:doente,dente:dente||null,medico:medico||null,clinica:CLIN_LBL[k],data,obs:nota||null});
+  const linhas=[];for(let i=0;i<qty;i++)linhas.push({movimento_id:mv?mv.id:null,variante_id:v.id,ref:v.ref,gtin:gtin||gtinsDe(v)[0]||null,lote:lote||null,validade:validade||validadeDoLote(v.id,lote),doente_smd:doente,dente:dentes[i]||null,medico:medico||null,clinica:CLIN_LBL[k],data,obs:nota||null});
   const{error:ec}=await sb.from('imp_colocacoes').insert(linhas);
   await loadStock();
   if(ec)return{erro:'O stock foi atualizado mas a ligação ao doente não ficou gravada. Avise o Carlos.'};
@@ -2025,19 +2034,19 @@ window.openSaida=function(){
     <div id="sPick" style="max-height:32vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin:-4px 0 10px;display:none"></div>
     <div id="sSel" style="margin:-4px 0 10px"></div>
     <div class="row2">
-      <div class="field"><label>Quantidade</label><input id="sQty" type="number" value="1" min="1"></div>
+      <div class="field"><label>Quantidade</label><input id="sQty" type="number" value="1" min="1" inputmode="numeric" oninput="dentesDica('sQty','sDente')"></div>
       <div class="field"><label>Tipo</label><select id="sTipo" onchange="saidaCampos()"><option>Colocação</option><option>Saída</option><option>Correção</option></select></div>
     </div>
     <div class="row2">
       <div class="field"><label>Clínica</label><select id="sClin" onchange="saidaCampos()"><option value="qtd_paredes" ${clinGuardada()==='paredes'?'selected':''}>Paredes</option><option value="qtd_povoa" ${clinGuardada()==='povoa'?'selected':''}>Póvoa de Lanhoso</option></select></div>
       <div class="field"><label>Data</label><input id="sData" type="date" value="${todayISO()}"></div>
     </div>
+    <div class="field" id="sLoteF"><label>Lote</label><select id="sLote"><option value="">Sem lote / não sei</option></select></div>
     <div id="sCol">
       <div class="row2"><div class="field"><label>ID do doente (SMD)</label><input id="sDoente" inputmode="numeric" placeholder="Ex.: 12345" autocomplete="off"></div>
-        <div class="field"><label>Dente / posição</label><input id="sDente" inputmode="numeric" placeholder="Ex.: 36"></div></div>
+        <div class="field"><label>Dente / posição</label><input id="sDente" inputmode="decimal" placeholder="Ex.: 36"></div></div>
       <div class="row2"><div class="field"><label>Médico</label><input id="sMedico" list="sMeds" value="${esc(JSON.parse(localStorage.getItem('imp_medicos')||'[]')[0]||'')}"><datalist id="sMeds">${JSON.parse(localStorage.getItem('imp_medicos')||'[]').map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
-        <div class="field" id="sLoteF"><label>Lote</label><select id="sLote"><option value="">Sem lote / não sei</option></select></div></div>
-      <div class="field"><label>Carga imediata?</label><select id="sCarga"><option value="">—</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div>
+        <div class="field"><label>Carga imediata?</label><select id="sCarga"><option value="">—</option><option value="Sim">Sim</option><option value="Não">Não</option></select></div></div>
     </div>
     <div class="field"><label>Nota (opcional)</label><input id="sObs" placeholder="Observação"></div>
     <div id="sResult"></div>
@@ -2096,7 +2105,7 @@ window.checkSaiRef=function(){
 };
 window.saidaCampos=function(){
   const c=$('sCol');if(!c)return;
-  const col=$('sTipo').value==='Colocação';c.style.display=col&&LOTES_ON?'block':'none';
+  const col=$('sTipo').value==='Colocação';c.style.display=col&&LOTES_ON?'block':'none';$('sLoteF').style.display=LOTES_ON?'block':'none';
   const sel=$('sLote');if(!sel)return;
   const v=SAIDA_VID?VARIDX[SAIDA_VID]:null;const k=$('sClin').value==='qtd_paredes'?'paredes':'povoa';
   const ls=v?(v.lotes||[]).filter(l=>l.clinica===k&&l.qtd>0):[];
@@ -2117,16 +2126,19 @@ window.saidaManual=async function(){
     const lote=$('sLote').value||null;const k=col==='qtd_paredes'?'paredes':'povoa';
     const r=await registarColocacao({v,k,lote,validade:lote?validadeDoLote(v.id,lote):null,gtin:gtinsDe(v)[0]||null,doente,dente:($('sDente').value||'').trim(),medico:($('sMedico').value||'').trim(),data,nota:obs,carga:$('sCarga').value,qty});
     if(r.erro){msg($('sResult'),r.erro,'warn');return;}
-    msg($('sResult'),`Colocação registada ✓ (${v.ref}${lote?' · lote '+lote:''} · doente ${doente})`,'ok');
+    msg($('sResult'),`Colocação registada ✓ (${qty} × ${v.ref}${lote?' · lote '+lote:''} · doente ${doente})`,'ok');
     SAIDA_VID=null;$('sSel').innerHTML='';$('sQty').value='1';$('sObs').value='';$('sDoente').value='';$('sDente').value='';$('sCarga').value='';saidaCampos();
     return;
   }
+  const lote=LOTES_ON?($('sLote').value||null):null,kl=col==='qtd_paredes'?'paredes':'povoa';
+  const el=erroLote(v,lote,kl,qty);if(el){msg($('sResult'),el,'warn');return;}
   const novaClin=(v[col]||0)-qty;
   const novoTotal=(v.qtd_paredes||0)+(v.qtd_povoa||0)-qty;
   await sb.from('imp_variantes').update({[col]:novaClin,quantidade:novoTotal}).eq('id',v.id);
-  await sb.from('imp_movimentos').insert({variante_id:v.id,ref:v.ref,tipo,qty,data,clinica:clinLabel,obs});
+  if(lote)await loteMover(v.id,lote,null,kl,-qty);
+  await sb.from('imp_movimentos').insert({variante_id:v.id,ref:v.ref,tipo,qty,data,clinica:clinLabel,obs,...(lote?{lote}:{})});
   v[col]=novaClin;v.quantidade=novoTotal;
-  msg($('sResult'),`Saída registada ✓ (${v.ref} · ${clinLabel}: agora ${novaClin})`,'ok');
+  msg($('sResult'),`Saída registada ✓ (${qty} × ${v.ref}${lote?' · lote '+lote:''} · ${clinLabel}: agora ${novaClin})`,'ok');
   SAIDA_VID=null;$('sSel').innerHTML='';$('sQty').value='1';$('sObs').value='';
   await loadStock();
 };
